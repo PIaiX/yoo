@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -19,7 +20,10 @@ import Loader from "../../components/utils/Loader";
 import Textarea from "../../components/utils/Textarea";
 import useDebounce from "../../hooks/useDebounce";
 import { editAddress, getAddress } from "../../services/address";
-import { getDadataStreets } from "../../services/dadata";
+import {
+  getDadataStreets,
+  filterSuggestionsByZones,
+} from "../../services/dadata";
 import { updateAddress } from "../../store/reducers/addressSlice";
 import { useTranslation } from "react-i18next";
 import { getDelivery } from "../../services/order";
@@ -33,34 +37,62 @@ const EditAddress = () => {
   const [loading, setLoading] = useState(true);
   const affiliate = useSelector((state) => state.affiliate.items);
   const cities = useSelector((state) => state.affiliate.cities);
+  const zones = useSelector((state) => state.affiliate.zones);
   const options = useSelector((state) => state.settings.options);
-  var locations = [];
 
-  if (affiliate?.length > 0 && cities?.length > 0) {
-    const affiliateIds = affiliate.map((e) => e.id);
+  const locations = useMemo(() => {
+    const result = [];
+    const seen = new Set();
 
-    let foundCities = cities.filter((city) =>
-      city.relationCities.some((relationCity) =>
-        affiliateIds.includes(relationCity.affiliateId)
-      )
-    );
+    const addRegion = (regionFiasId, regionName) => {
+      if (regionFiasId && !seen.has(regionFiasId)) {
+        seen.add(regionFiasId);
+        result.push({ region_fias_id: regionFiasId });
+      } else if (regionName && !seen.has(regionName.toLowerCase())) {
+        seen.add(regionName.toLowerCase());
+        result.push({ region: regionName.toLowerCase() });
+      }
+    };
 
-    if (foundCities?.length > 0) {
-      foundCities.forEach((city) => {
-        locations.push({ city: city.title.toLowerCase() });
+    affiliate?.forEach((e) => {
+      addRegion(e?.options?.region_fias_id, e?.options?.region);
+    });
 
-        if (city?.options?.settlements) {
-          city.options.settlements.forEach((settlement) => {
-            locations.push({ settlement: settlement.title.toLowerCase() });
-          });
-        }
+    cities?.forEach((city) => {
+      addRegion(city?.region_fias_id, city?.region);
+      city?.relationCities?.forEach((rc) => {
+        addRegion(
+          rc?.affiliate?.options?.region_fias_id,
+          rc?.affiliate?.options?.region,
+        );
       });
-    } else {
-      affiliate.forEach((e) =>
-        locations.push({ city: e.options.city.toLowerCase() })
+    });
+
+    if (result.length === 0 && affiliate?.length > 0 && cities?.length > 0) {
+      const affiliateIds = affiliate.map((e) => e.id);
+      const foundCities = cities.filter((city) =>
+        city.relationCities.some((rc) => affiliateIds.includes(rc.affiliateId)),
       );
+      if (foundCities.length > 0) {
+        foundCities.forEach((city) => {
+          if (city?.title) result.push({ city: city.title.toLowerCase() });
+          if (city?.options?.settlements) {
+            city.options.settlements.forEach((s) => {
+              if (s?.title) result.push({ settlement: s.title.toLowerCase() });
+            });
+          }
+        });
+      } else {
+        affiliate.forEach((e) => {
+          if (e?.options?.city) {
+            result.push({ city: e.options.city.toLowerCase() });
+          }
+        });
+      }
     }
-  }
+
+    return result;
+  }, [affiliate, cities]);
 
   const [streets, setStreets] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -70,7 +102,6 @@ const EditAddress = () => {
     formState: { errors, isValid },
     handleSubmit,
     reset,
-    setValue,
   } = useForm({
     mode: "all",
     reValidateMode: "onChange",
@@ -100,6 +131,7 @@ const EditAddress = () => {
           country: address.data.country ?? null,
           region: address.data.region ?? null,
           city: address.data.city ?? null,
+          settlement: address.data.settlement ?? null,
           area: address.data.federal_district ?? null,
           street: address.data.street ?? null,
           block: address.data.block ?? null,
@@ -126,6 +158,7 @@ const EditAddress = () => {
             distance: true,
             area: address.data?.federal_district ?? null,
             city: address.data?.city ?? null,
+            settlement: address.data?.settlement ?? null,
             lat: address.data.geo_lat,
             lon: address.data.geo_lon,
           });
@@ -151,11 +184,11 @@ const EditAddress = () => {
         }
       } catch (err) {
         return NotificationManager.error(
-          t("Доставка на данный адрес не производится")
+          t("Доставка на данный адрес не производится"),
         );
       }
     },
-    [data]
+    [data],
   );
 
   const onKeyDown = useCallback(
@@ -167,7 +200,7 @@ const EditAddress = () => {
         clickAddress(streets[0]);
       }
     },
-    [showDropdown, streets]
+    [showDropdown, streets],
   );
 
   useEffect(() => {
@@ -178,11 +211,15 @@ const EditAddress = () => {
         token: options.dadataToken,
       }).then((res) => {
         if (res?.data?.suggestions) {
-          setStreets(res.data.suggestions);
+          const filtered = filterSuggestionsByZones(
+            res.data.suggestions,
+            zones,
+          );
+          setStreets(filtered);
         }
       });
     }
-  }, [streetText]);
+  }, [streetText, zones, locations, options.dadataToken]);
 
   const handleClickOutside = (event) => {
     if (
@@ -220,7 +257,7 @@ const EditAddress = () => {
         NotificationManager.error(
           typeof error?.response?.data?.error === "string"
             ? error.response.data.error
-            : t("Неизвестная ошибка")
+            : t("Неизвестная ошибка"),
         );
       });
   }, []);
@@ -286,7 +323,7 @@ const EditAddress = () => {
                   <Dropdown.Item onClick={() => clickAddress(item)} key={key}>
                     {item.value}
                   </Dropdown.Item>
-                )
+                ),
             )}
           </Dropdown.Menu>
         )}
