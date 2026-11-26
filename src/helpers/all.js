@@ -5,7 +5,9 @@ const customPrice = (value, currency = true) => {
   if (!value) {
     return 0 + "\u00A0₽";
   }
-  value = parseInt(value).toLocaleString();
+  // Фиксируем локаль: разделитель тысяч не должен зависеть от ICU сервера
+  // и локали браузера, иначе SSR и клиент дают разный текст (hydration mismatch).
+  value = parseInt(value).toLocaleString("ru-RU");
   if (currency) {
     return value + "\u00A0₽";
   }
@@ -279,17 +281,17 @@ const setClassName = (name, value) => {
 const localeData = [
   {
     title: "Русский",
-    image: require("../assets/imgs/country/russia.png"),
+    image: "/imgs/country/russia.png",
     lang: "ru",
   },
   {
     title: "Казахский",
-    image: require("../assets/imgs/country/kazakhstan.png"),
+    image: "/imgs/country/kazakhstan.png",
     lang: "kk",
   },
   {
     title: "Английский",
-    image: require("../assets/imgs/country/united-states.png"),
+    image: "/imgs/country/united-states.png",
     lang: "en",
   },
 ];

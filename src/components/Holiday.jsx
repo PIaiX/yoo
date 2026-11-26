@@ -3,9 +3,15 @@ import React, { memo } from "react";
 import { useSelector } from "react-redux";
 import Snowfall from "react-snowfall";
 
-const snowflake1 = document.createElement("img");
-snowflake1.src = "/imgs/sw.png";
-const images = [snowflake1];
+// document доступен только в браузере: модуль исполняется и при SSR.
+const getSnowflake = () => {
+  if (typeof document === "undefined") return null;
+  const snowflake = document.createElement("img");
+  snowflake.src = "/imgs/sw.png";
+  return snowflake;
+};
+const snowflake1 = getSnowflake();
+const images = snowflake1 ? [snowflake1] : [];
 
 const Holiday = memo(() => {
   const holidayStatus = useSelector(
@@ -38,6 +44,10 @@ const Holiday = memo(() => {
       />
     );
   }
+
+  // Вне зимних месяцев компонент ничего не рендерит. Без явного null
+  // React падает с «Nothing was returned from render».
+  return null;
 });
 
 export default Holiday;

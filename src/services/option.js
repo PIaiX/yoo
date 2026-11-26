@@ -1,9 +1,17 @@
-import api from '.'
-import { apiRoutes, DOMAIN } from '../config/api'
+import api from ".";
+import { apiRoutes } from "../config/api";
+import { resolveClientProjectName } from "../lib/project";
 
+/**
+ * Конфиг тенанта. projectName обязателен: бэкенд определяет модуль по домену.
+ * В браузере берём текущий hostname (в dev — значение из env).
+ */
 const getOptions = async () => {
-    const response = await api.get(apiRoutes.OPTIONS, DOMAIN?.length > 0 ? { params: { projectName: DOMAIN } } : null)
-    return response?.data
-}
+  const projectName = resolveClientProjectName();
+  const response = await api.get(apiRoutes.OPTIONS, {
+    params: projectName ? { projectName } : undefined,
+  });
+  return response?.data;
+};
 
-export { getOptions }
+export { getOptions };

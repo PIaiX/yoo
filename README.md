@@ -1,70 +1,206 @@
-# Getting Started with Create React App
+# yooapp-web — Next.js (App Router)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Проект перенесён с Create React App (SPA) на Next.js 14 App Router без изменения
+дизайна и бизнес-логики. Сайт остаётся конструктором: структура главной страницы,
+навигация, тема и SEO-поля приходят с бэкенда в виде JSON-конфига, но теперь
+конфиг загружается **на сервере** и попадает в первый HTML-ответ.
 
-## Available Scripts
+## Команды
 
-In the project directory, you can run:
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build
+npm start
+```
 
-### `npm start`
+## Переменные окружения
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Скопируйте `.env.example` в `.env.local`. Публичные переменные (`NEXT_PUBLIC_*`)
+доступны в браузере, серверные (`API_BASE_URL`, `FILE_BASE_URL`,
+`REVALIDATE_SECRET`, `*_REVALIDATE_SECONDS`) — только в серверном рантайме.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+`NEXT_PUBLIC_SITE_URL` используется для canonical/OG/sitemap; если не задан,
+адрес берётся из заголовков запроса.
 
-### `npm test`
+### Определение проекта (тенанта)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Бэкенд отдаёт конфиг только при `?projectName=<домен>`:
 
-### `npm run build`
+```
+GET /catalog/options?projectName=dreamsushi.ru
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- **production**: `projectName` = домен, на котором открыт сайт
+  (`x-forwarded-host`/`host`, без порта; для `www.example.ru` пробуются оба
+  написания). Неизвестный домен НЕ подменяется чужим конфигом — показывается
+  экран загрузки и пишется предупреждение в лог.
+- **локальная разработка** (`localhost`, `127.0.0.1`, приватные IP):
+  `projectName` = `PROJECT_NAME` / `NEXT_PUBLIC_PROJECT_NAME` из env.
+- `projectName` подставляется во все запросы конфига и контента, входит в теги
+  кэша (`options:<домен>`, `project:<домен>`) и в sitemap.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+# локально: смотрим сайт конкретного клиента
+PROJECT_NAME=dreamsushi.ru NEXT_PUBLIC_PROJECT_NAME=dreamsushi.ru npm run dev
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### Как посмотреть конкретный сайт на localhost
 
-### `npm run eject`
+Приоритет источников `projectName`: cookie `__tenant` (только dev) → домен запроса
+→ `PROJECT_NAME` из env.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+1. **Переключатель в браузере (быстрее всего)**
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+   ```
+   http://localhost:3000/?__tenant=dreamsushi.ru
+   ```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+   middleware ставит cookie `__tenant` и редиректит на `/`; дальше весь сайт
+   (все страницы, SSR, метаданные, тема, sitemap) рендерится как этот тенант.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+   Вернуться к значению из env / к обычному поведению:
 
-## Learn More
+   ```
+   http://localhost:3000/?__tenant=reset
+   ```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+2. **Через env** — `.env.local`:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+   ```
+   PROJECT_NAME=dreamsushi.ru
+   NEXT_PUBLIC_PROJECT_NAME=dreamsushi.ru
+   ```
 
-### Code Splitting
+   Нужен перезапуск `npm run dev`.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+3. **Как в проде — по реальному домену** (без правки кода): добавьте в
+   `C:\Windows\System32\drivers\etc\hosts` (от администратора)
 
-### Analyzing the Bundle Size
+   ```
+   127.0.0.1 dreamsushi.ru
+   ```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+   и откройте `http://dreamsushi.ru:3000` — порт отбрасывается, тенант
+   определяется по домену. Удобно проверять сразу несколько сайтов:
+   `site-a.ru:3000`, `site-b.ru:3000`.
 
-### Making a Progressive Web App
+4. **Проверка SSR без браузера**:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+   ```bash
+   curl -H "X-Forwarded-Host: dreamsushi.ru" http://127.0.0.1:3000/ | head -c 800
+   curl -H "Host: dreamsushi.ru" http://127.0.0.1:3000/robots.txt
+   ```
 
-### Advanced Configuration
+В production `?__tenant` игнорируется (домен — единственный источник правды);
+включается только явно: `ALLOW_TENANT_OVERRIDE=true`.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## Два слоя бэкенд-конфига
 
-### Deployment
+| Слой | Эндпоинт | Что содержит | Где используется |
+| --- | --- | --- | --- |
+| Конфиг тенанта | `GET /catalog/options` | `options` (тема, лого, меню, `seo.*`, `info`, `app`, флаги доставки), `token`, `cities`, `zones`, `statuses` | `src/lib/server/site.js` → layout, шапка, подвал, метаданные |
+| Конфиг страницы | `GET /catalog/home?affiliateId&multiBrand&type=site` | `widgets[]` (блоки главной: `hello`, `banners`, `menu`, `popular`, `sales`, `blogs`, `text`, `stories`, `about`, `services`, `projects`, `categories`) и `categories[]` | `app/page.jsx` → `src/components/Widgets.jsx` |
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+Реестр блоков сохранён 1:1: switch по `value` в
+`src/components/Widgets.jsx` (для главной) и компоненты предметных страниц.
 
-### `npm run build` fails to minify
+## Структура
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```
+app/                            # маршруты App Router (Server Components)
+  layout.jsx                    # <html>, шрифты, стили, Providers, SiteFrame, JSON-LD
+  providers.jsx                 # Redux Provider + persistor + i18n ('use client')
+  page.jsx                      # главная: конфиг блоков с сервера
+  category/[categoryId]/…       # и остальные публичные страницы
+  account/(shell|plain)/…       # личный кабинет (route groups)
+  sitemap.js, robots.js, manifest.js
+  api/revalidate/route.js       # вебхук ревалидации по тегам
+src/
+  lib/server/{api,site,content,page-meta}.js   # серверная загрузка конфига + Zod
+  lib/{seo,jsonld,schemas}.js                  # метаданные, schema.org, схемы
+  components/app/                              # SiteFrame, AppBootstrap, AccountShell, AuthGuard
+  components/seo/JsonLd.jsx
+  screens/                                     # экраны, перенесённые из src/pages (иначе Next
+                                               # принял бы каталог за Pages Router)
+  components/, helpers/, hooks/, services/, store/, config/, assets/
+  compat/react-router-dom.jsx                  # адаптер Link/useParams поверх next/*
+```
+
+`next.config.mjs` подменяет пакет `react-router-dom` на адаптер, поэтому
+компоненты не переписывались: `Link`, `NavLink`, `useParams`, `useSearchParams`,
+`useLocation`, `useNavigate`, `Navigate` работают поверх App Router.
+`react-helmet` заменён заглушкой — метаданные формирует `generateMetadata`.
+
+## Рендеринг и кэш
+
+- Все публичные страницы рендерятся на сервере: в `view-source` есть `<h1>`,
+  карточки товаров, блоки, меню и подвал; `<div id="root">` отсутствует.
+- `loading.jsx` добавлен только в клиентские разделы (`/cart`, `/checkout`,
+  `/search`, `/account`). На публичных CMS-страницах он отключён намеренно:
+  стриминг фиксирует статус 200 до того, как страница вызовет `notFound()`,
+  и отсутствующая категория/акция/новость вернула бы 200 вместо 404.
+- Кэш конфигов (`src/lib/server/api.js`):
+  - `options` — 300 c, теги `options`, `site`;
+  - каталог/категории/товары/акции — 180 c, теги `catalog`, `category:<id>`,
+    `product:<id>`, `sales`, `blogs`, `documents`;
+  - документы — 600 c;
+  - персональные данные (корзина, заказы, адреса) — только с клиента, `no-store`.
+- Мгновенный сброс: `POST /api/revalidate?secret=<REVALIDATE_SECRET>&tags=options,catalog`.
+- Город/филиал берётся из cookie `city`/`affiliate` (их выставляет выбор города),
+  поэтому кэш безопасен per-city и цены не «смешиваются» между городами.
+
+## SEO
+
+- `generateMetadata` на каждой странице: заголовки и описания собираются из
+  `options.seo.*` (шаблоны `{{name}}`, `{{site}}`) с теми же fallback-цепочками,
+  что были в SPA (`src/lib/seo.js`).
+- canonical, Open Graph, Twitter Cards, hreflang (ru/x-default — URL-локалей
+  в проекте нет), `yandex-verification` из конфига.
+- JSON-LD: Organization, WebSite+SearchAction, BreadcrumbList, Product, Offer,
+  Article (`src/lib/jsonld.js`).
+- `sitemap.xml` строится из реальных источников: `catalog/categoryList`,
+  `catalog/products`, `sale`, `blog`, `document` + статические разделы.
+- `robots.txt` закрывает кабинет, корзину, оформление, поиск, авторизацию, API.
+- Отсутствующая сущность → `notFound()` → HTTP 404 + `robots: noindex`.
+- Ошибка бэкенда/сети → мягкое пустое состояние с HTTP 200 (как в SPA).
+
+## Отдельные решения
+
+- **Оболочка сайта** (`src/assets/ui.css`): стеклянная шапка (`backdrop-filter`),
+  современный подвал с блоками «бренд / навигация / информация / приложение»
+  и мобильный нижний док на 5 разделов. Док рендерится на верхнем уровне
+  оболочки (`SiteFrame`) — внутри подвала его перекрывал stacking context.
+- **Первая загрузка без «двойного рендера»**: `persist/REHYDRATE` не перетирает
+  серверный конфиг (`options`, `token` в `settingsSlice`; города/филиалы/зоны
+  в `affiliateSlice`), на монтировании нет лишнего `dispatch(updateOptions)`,
+  а браузерные блоки (QR, часы работы) вынесены в локальную границу
+  `ClientOnly`, чтобы не перерисовывать всю страницу со слайдерами.
+
+- **TypeScript не добавлялся**: проект на JSX, «сохранить текущий подход».
+  Валидация ответов бэкенда — Zod-схемы в `src/lib/schemas.js` (`passthrough`,
+  при несовпадении данные не теряются).
+- **`<img>` оставлен как есть.** Массовый перевод на `next/image` требует
+  переверстки контейнеров (у части изображений нет размеров и `position:
+  relative`), это риск для дизайна 1:1. `next.config.mjs` уже содержит
+  `images.remotePatterns` для файлов бэкенда — миграция может быть выполнена
+  точечно.
+- **Шрифты** остаются подключёнными через CSS (`@import` в скомпилированном
+  `style.min.css`): `next/font` генерирует другие имена семейств и сломал бы
+  типографику. Добавлены `preconnect`/`dns-prefetch`.
+- **Город** синхронизируется в cookie клиентом (`AppBootstrap`), сервер читает
+  его при каждом запросе.
+
+## Проверка
+
+```bash
+npm run build     # сборка и проверка типов
+npm start
+curl -s localhost:3000/ | grep -o '<h1[^>]*>[^<]*'   # контент в SSR
+curl -sI localhost:3000/category/999                 # 404
+curl -s localhost:3000/sitemap.xml
+curl -s localhost:3000/robots.txt
+```
+
+Локальный мок бэкенда для сквозной проверки: `node tools/mock-server.mjs`
+(порт 4010), затем `API_BASE_URL=http://127.0.0.1:4010 npm run dev`.

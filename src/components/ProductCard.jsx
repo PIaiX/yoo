@@ -84,6 +84,7 @@ const ProductCard = memo(({ data, onLoad }) => {
                 >
                   {sortMain(data?.medias).map((e, index) => (
                     <LazyLoadImage
+                      key={e?.id ?? index}
                       className={activeIndex === index ? "show" : "hide"}
                       src={getImageURL({
                         path: e.media,
@@ -267,6 +268,7 @@ const ProductCard = memo(({ data, onLoad }) => {
             >
               {sortMain(data?.medias).map((e, index) => (
                 <LazyLoadImage
+                  key={e?.id ?? index}
                   draggable="false"
                   className={activeIndex === index ? "show" : "hide"}
                   src={getImageURL({

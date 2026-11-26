@@ -108,7 +108,22 @@ const affiliateSlice = createSlice({
       }
     },
   },
+  /**
+   * Города/филиалы/зоны приходят с сервера (и город уже выбран по cookie),
+   * поэтому persisted-копия не должна их перетирать. Если сервер конфиг
+   * не отдал — используем сохранённое состояние.
+   */
+  extraReducers: (builder) => {
+    builder.addCase("persist/REHYDRATE", (state, action) => {
+      const persisted = action.payload?.affiliate;
+      if (!persisted) return;
+      if (!state?.city && !state?.active) return { ...state, ...persisted };
+      return state;
+    });
+  },
 });
+
+export { initialState as affiliateInitialState };
 
 export const {
   mainAffiliateEdit,

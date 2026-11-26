@@ -18,6 +18,7 @@ import SupportForm from "./support";
 import ButtonClose from "./utils/ButtonClose";
 import QrApp from "./QrApp";
 import { isDesktop } from "react-device-detect";
+import useMounted from "../hooks/useMounted";
 
 const ScrollToTop = memo(() => {
   const options = useSelector((state) => state.settings.options);
@@ -30,6 +31,8 @@ const ScrollToTop = memo(() => {
   const dispatch = useDispatch();
   const { pathname } = useLocation();
   const isMobile = useIsMobile("991px");
+  const mounted = useMounted();
+  const isDesktopClient = mounted && isDesktop;
   const isAuth = useSelector((state) => state.auth.isAuth);
   const timer = useRef(0);
   const timerSend = useRef(0);
@@ -182,7 +185,7 @@ const ScrollToTop = memo(() => {
                 </button>
               </li>
             )}
-            {options?.qrApp && isDesktop ? (
+            {options?.qrApp && isDesktopClient ? (
               <li>
                 <button
                   draggable={false}
@@ -197,7 +200,7 @@ const ScrollToTop = memo(() => {
             )}
           </ul>
         </nav>
-        {options?.qrApp && isDesktop ? (
+        {options?.qrApp && isDesktopClient ? (
           <Modal
             size="xl"
             centered

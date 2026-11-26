@@ -14,6 +14,8 @@ const statusSlice = createSlice({
     },
 })
 
+export { initialState as statusInitialState };
+
 export const {updateStatus} = statusSlice.actions
 
 export default statusSlice.reducer

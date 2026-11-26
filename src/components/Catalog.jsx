@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { HiOutlineArrowUturnDown } from "react-icons/hi2";
 import { useSelector } from "react-redux";
 import { useLocation, useParams } from "react-router-dom";
-import Choose from "../assets/imgs/choose.svg";
+const Choose = "/imgs/choose.svg";
 import Categories from "./Categories";
 import CategoryCard from "./CategoryCard";
 import CategoryGroup from "./CategoryGroup";
@@ -95,6 +95,14 @@ const Catalog = memo(({ data }) => {
           : false,
     });
   }, [params?.productId]);
+
+  // В SPA карточка товара открывалась по якорю /#<id>. Якорь доступен только
+  // в браузере, поэтому обрабатываем его после монтирования.
+  useEffect(() => {
+    if (!hash || !city) return;
+    setProduct({ show: true, loading: true, data: { id: hash.slice(1) } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hash]);
 
   const toggleViewCategories = useCallback(() => {
     setViewCategories((prev) => !prev);

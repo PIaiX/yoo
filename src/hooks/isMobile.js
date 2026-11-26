@@ -1,23 +1,22 @@
-import {useEffect, useState} from 'react'
+"use client";
+
+import { useEffect, useState } from "react";
 
 const useIsMobile = (width) => {
-    const [isMobile, setIsMobile] = useState(window.matchMedia('(max-width: ' + width + ')').matches)
+  const [isMobile, setIsMobile] = useState(false);
 
-    useEffect(() => {
-        function updateView() {
-            if (window.matchMedia('(max-width: ' + width + ')').matches) {
-                setIsMobile(true)
-            } else {
-                setIsMobile(false)
-            }
-        }
+  useEffect(() => {
+    function updateView() {
+      if (typeof window === "undefined") return;
+      setIsMobile(window.matchMedia(`(max-width: ${width})`).matches);
+    }
 
-        window.addEventListener('resize', updateView)
-        updateView()
-        return () => window.removeEventListener('resize', updateView)
-    })
+    updateView();
+    window.addEventListener("resize", updateView);
+    return () => window.removeEventListener("resize", updateView);
+  }, [width]);
 
-    return isMobile
-}
+  return isMobile;
+};
 
-export default useIsMobile
+export default useIsMobile;

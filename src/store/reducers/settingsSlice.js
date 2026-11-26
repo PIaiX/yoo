@@ -97,7 +97,27 @@ const settingsSlice = createSlice({
       state.updateTime = initialState.updateTime;
     },
   },
+  /**
+   * При гидрации persisted-состояния конфиг тенанта берём с сервера:
+   * иначе сохранённые в localStorage options перекрашивают тему и меню
+   * вторым рендером сразу после загрузки (визуально «страница грузится дважды»).
+   */
+  extraReducers: (builder) => {
+    builder.addCase("persist/REHYDRATE", (state, action) => {
+      const persisted = action.payload?.settings;
+      if (!persisted) return;
+      return {
+        ...state,
+        ...persisted,
+        options: state.options,
+        token: state.token,
+        updateTime: state.updateTime,
+      };
+    });
+  },
 });
+
+export { initialState as settingsInitialState };
 
 export const {
   resetSettings,

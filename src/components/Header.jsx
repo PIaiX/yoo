@@ -38,8 +38,9 @@ import { MdOutlineDeliveryDining } from "react-icons/md";
 import { NotificationManager } from "react-notifications";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import AppStore from "../assets/imgs/appstore-black.svg";
-import GooglePlay from "../assets/imgs/googleplay-black.svg";
+import useMounted from "../hooks/useMounted";
+const AppStore = "/imgs/appstore-black.svg";
+const GooglePlay = "/imgs/googleplay-black.svg";
 import { customPrice, getCount, getImageURL, weekday } from "../helpers/all";
 import { isWork } from "../hooks/all";
 import useDebounce from "../hooks/useDebounce";
@@ -67,6 +68,7 @@ import Textarea from "./utils/Textarea";
 
 const Header = memo(() => {
   const { t } = useTranslation();
+  const mounted = useMounted();
   const [loading, setLoading] = useState(true);
   const isAuth = useSelector((state) => state.auth.isAuth);
   const user = useSelector((state) => state.auth.user);
@@ -618,30 +620,32 @@ const Header = memo(() => {
     return null;
   }
 
+  // логотип используется и в шапке, и в шторке мобильного меню
+  const logoSrc =
+    (options?.multiBrand
+      ? getImageURL({
+          path: selectedAffiliate?.media,
+          type: "affiliate",
+          size: "full",
+        })
+      : options?.logo
+      ? getImageURL({
+          path: options.logo,
+          type: "all/web/logo",
+          size: "full",
+        })
+      : null) || "/logo.png";
+
   return (
     <>
-      <header>
+      <header className="site-header">
         <Container className="h-100">
           <nav className="h-100">
             <div className="user-select d-flex align-items-center">
               <Link draggable="false" to="/" className="me-2 me-xxl-3">
                 <img
                   draggable="false"
-                  src={
-                    options?.multiBrand
-                      ? getImageURL({
-                          path: selectedAffiliate.media,
-                          type: "affiliate",
-                          size: "full",
-                        })
-                      : options?.logo
-                      ? getImageURL({
-                          path: options.logo,
-                          type: "all/web/logo",
-                          size: "full",
-                        })
-                      : "/logo.png"
-                  }
+                  src={logoSrc}
                   alt={options?.title ?? "YOOAPP"}
                   className="logo"
                 />
@@ -780,7 +784,8 @@ const Header = memo(() => {
                   >
                     <span className="fw-6">{selectedAffiliate.phone[0]}</span>
                   </a>
-                  {selectedAffiliate?.options?.work?.length > 0 &&
+                  {mounted &&
+                  selectedAffiliate?.options?.work?.length > 0 &&
                   selectedAffiliate.options.work[moment().weekday()]?.start &&
                   selectedAffiliate.options.work[moment().weekday()]?.end ? (
                     <div
@@ -802,7 +807,7 @@ const Header = memo(() => {
                               {selectedAffiliate.options.work?.length > 0 &&
                                 selectedAffiliate.options.work.map(
                                   (e, index) => (
-                                    <p
+                                    <p key={index}
                                       className={
                                         "d-flex mb-1" +
                                         (index === weekday
@@ -946,6 +951,24 @@ const Header = memo(() => {
         onHide={() => setShowMenu(false)}
         placement={"end"}
       >
+        <div className="offcanvas-head">
+          <Link to="/" onClick={() => setShowMenu(false)}>
+            <img
+              draggable="false"
+              src={logoSrc}
+              alt={options?.title ?? "YOOAPP"}
+              className="logo"
+            />
+          </Link>
+          <button
+            type="button"
+            className="offcanvas-close"
+            onClick={() => setShowMenu(false)}
+            aria-label={t("Закрыть")}
+          >
+            <IoCloseOutline />
+          </button>
+        </div>
         <Offcanvas.Body>
           <Container className="h-100">
             <nav>
@@ -981,7 +1004,7 @@ const Header = memo(() => {
                                 {selectedAffiliate.options.work?.length > 0 &&
                                   selectedAffiliate.options.work.map(
                                     (e, index) => (
-                                      <p
+                                      <p key={index}
                                         className={
                                           "d-flex mb-1" +
                                           (index === weekday
@@ -1070,13 +1093,12 @@ const Header = memo(() => {
                 <p className="mt-4 justify-content-center d-flex">
                   {t("Заказывайте через приложение")}
                 </p>
-                <ul className="list-unstyled d-flex justify-content-center mt-2">
-                  {/iPhone|iPad/i.test(navigator.userAgent) &&
-                  options.app?.accountApple &&
-                  options.app.titleIos ? (
-                    <li key={0}>
+                <ul className="list-unstyled d-flex justify-content-center align-items-center gap-3 mt-2">
+                  {options.app?.accountApple && options.app?.titleIos && (
+                    <li>
                       <a
                         target="_blank"
+                        rel="noreferrer noopener"
                         href={
                           "https://apps.apple.com/ru/app/" +
                           (options.app?.titleIos?.length > 0
@@ -1093,82 +1115,30 @@ const Header = memo(() => {
                           draggable="false"
                           src={AppStore}
                           alt="App Store"
-                          height="50"
+                          height="40"
                         />
                       </a>
                     </li>
-                  ) : /Android/i.test(navigator.userAgent) ? (
-                    <li
-                      key={0}
-                      className="list-unstyled d-flex justify-content-center"
-                    >
-                      <a
-                        target="_blank"
-                        href={
-                          "https://play.google.com/store/apps/details?id=" +
-                          (options.app?.nameAndroid?.length > 0
-                            ? options.app.nameAndroid
-                            : options.app.name)
-                        }
-                      >
-                        <img
-                          draggable="false"
-                          src={GooglePlay}
-                          alt="Google Play"
-                          height="50"
-                        />
-                      </a>
-                    </li>
-                  ) : (
-                    <div
-                      key={0}
-                      className="list-unstyled d-flex justify-content-center"
-                    >
-                      {options.app?.accountApple && options.app?.titleIos && (
-                        <li>
-                          <a
-                            target="_blank"
-                            href={
-                              "https://apps.apple.com/ru/app/" +
-                              (options.app?.titleIos?.length > 0
-                                ? options.app.titleIos
-                                : options.app?.nameIos?.length > 0
-                                ? options.app.nameIos
-                                : options.app.name) +
-                              (options.app?.accountApple
-                                ? "/id" + options.app.accountApple
-                                : "")
-                            }
-                          >
-                            <img
-                              draggable="false"
-                              src={AppStore}
-                              alt="App Store"
-                              height="35"
-                            />
-                          </a>
-                        </li>
-                      )}
-                      <li className="ms-2">
-                        <a
-                          target="_blank"
-                          href={
-                            "https://play.google.com/store/apps/details?id=" +
-                            (options.app?.nameAndroid?.length > 0
-                              ? options.app.nameAndroid
-                              : options.app.name)
-                          }
-                        >
-                          <img
-                            draggable="false"
-                            src={GooglePlay}
-                            alt="Google Play"
-                            height="35"
-                          />
-                        </a>
-                      </li>
-                    </div>
                   )}
+                  <li>
+                    <a
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      href={
+                        "https://play.google.com/store/apps/details?id=" +
+                        (options.app?.nameAndroid?.length > 0
+                          ? options.app.nameAndroid
+                          : options.app.name)
+                      }
+                    >
+                      <img
+                        draggable="false"
+                        src={GooglePlay}
+                        alt="Google Play"
+                        height="40"
+                      />
+                    </a>
+                  </li>
                 </ul>
               </div>
             )}

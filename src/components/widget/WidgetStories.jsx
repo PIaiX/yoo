@@ -134,7 +134,7 @@ const WidgetStories = memo((data) => {
               }
             >
               {data.items.map((e, index) => (
-                <SwiperSlide>
+                <SwiperSlide key={e?.id ?? index}>
                   <StoryBig onClick={() => showStory(index)} data={e} />
                 </SwiperSlide>
               ))}

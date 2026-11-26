@@ -1,43 +1,69 @@
 import axios from "axios";
-import { ClientJS } from "clientjs";
 import { apiRoutes, BASE_URL } from "../config/api";
 import { languageCode } from "../helpers/all";
 import store from "../store";
 
+/**
+ * Клиент API. Исполняется и на сервере (при SSR клиентских компонентов),
+ * поэтому device-фингерпринт вычисляется лениво и только в браузере.
+ * Серверные запросы за публичными данными идут через src/lib/api/server.js —
+ * без токенов пользователя и без утечки секретов в клиент.
+ */
 const api = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
 });
-const client = new ClientJS();
-const language = client.getLanguage();
+
+const readDevice = () => {
+  if (typeof navigator === "undefined") {
+    return {
+      brand: "",
+      osName: "",
+      osVersion: "",
+      language: "ru",
+      lang: "ru",
+      brandId: null,
+    };
+  }
+
+  let client = null;
+  try {
+    const { ClientJS } = require("clientjs");
+    client = new ClientJS();
+  } catch (e) {
+    client = null;
+  }
+
+  const language = languageCode(navigator.language ?? "ru");
+
+  return {
+    brand: client?.getBrowser?.() ?? "",
+    osName: client?.getOS?.() ?? "",
+    osVersion: client?.getOSVersion?.() ?? "",
+    language,
+    lang: language,
+    brandId: null,
+  };
+};
+
+export const device = readDevice();
+
 // Обработчик для обновления токена
 let isRefreshing = false;
 let failedRequests = [];
-var device = {
-  brand: client.getBrowser() ?? "",
-  osName: client.getOS() ?? "",
-  osVersion: client.getOSVersion() ?? "",
-  language: languageCode(language),
-  lang: languageCode(language),
-  brandId: null
-};
 
 const processFailedRequests = (error, token = null) => {
   failedRequests.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
+    if (error) prom.reject(error);
+    else prom.resolve(token);
   });
   failedRequests = [];
 };
 
 api.interceptors.response.use(
   (response) => {
-    // Если пришел новый токен - сохраняем
     if (response.data?.newToken) {
-      const { newToken, tokenExpires } = response.data;
+      const { newToken } = response.data;
       store.dispatch({ type: "auth/setToken", payload: newToken });
     }
     return response;
@@ -45,9 +71,7 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Если ошибка 401 и это не запрос /check
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      // Если уже обновляем токен - ставим в очередь
+    if (error.response?.status === 401 && !originalRequest?._retry) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedRequests.push({ resolve, reject });
@@ -63,7 +87,6 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Пытаемся обновить токен
         const { data } = await api.get(apiRoutes.AUTH_CHECK);
 
         if (data.newToken) {
@@ -72,7 +95,6 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
 
-        // Если новый токен не пришел - разлогиниваем
         store.dispatch({ type: "auth/setAuth", payload: false });
         store.dispatch({ type: "auth/setUser", payload: false });
         store.dispatch({ type: "auth/setToken", payload: false });
@@ -88,7 +110,6 @@ api.interceptors.response.use(
       }
     }
 
-    // Обработка 403 (запрещено)
     if (error.response?.status === 403) {
       store.dispatch({ type: "auth/setAuth", payload: false });
       store.dispatch({ type: "auth/setUser", payload: false });
@@ -99,25 +120,24 @@ api.interceptors.response.use(
   }
 );
 
-// Добавляем токен к запросам
 api.interceptors.request.use(
   (config) => {
     const state = store.getState();
-    device.lang = state.auth?.user?.lang ? state.auth?.user?.lang : device.lang
+    const device = readDevice();
+
+    device.lang = state.auth?.user?.lang ? state.auth?.user?.lang : device.lang;
     device.apiId = state?.settings?.apiId ?? null;
     device.ip = state?.settings?.ip;
-    config.headers.ip = state?.settings?.ip;
-    config.headers.versionapi = 'v2'
+
+    if (state?.settings?.ip) config.headers.ip = state.settings.ip;
+    config.headers.versionapi = "v2";
     config.headers.device = JSON.stringify(device);
     config.headers.token = state?.settings?.token
       ? `API ${state.settings.token}`
       : false;
+
     const token = state?.auth?.token ?? false;
-
-    if (token) {
-      config.headers.authorization = `Access ${token}`;
-    }
-
+    if (token) config.headers.authorization = `Access ${token}`;
 
     return config;
   },

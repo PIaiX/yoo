@@ -1,18 +1,19 @@
-const DOMAIN = false; //window.location.hostname;
-const BASE_URL = "https://api.yooapp.ru";
-const IO_URL = "https://io.yooapp.ru";
+const DOMAIN = process.env.NEXT_PUBLIC_DOMAIN || false;
+const BASE_URL = process.env.API_BASE_URL || "https://api.yooapp.ru";
+const IO_URL = process.env.NEXT_PUBLIC_IO_URL || "https://io.yooapp.ru";
 const DADATA_URL_STREET =
   "https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address";
 const DADATA_URL_GEO =
   "https://suggestions.dadata.ru/suggestions/api/4_1/rs/geolocate/address";
-const DADATA_TOKEN = "6487a33dcdff42183e8f0c4aa3ad43acdc5a7b62";
-const FILE_URL = DOMAIN
-  ? "https://" + DOMAIN + "/file"
-  : window?.location?.hostname &&
-    window?.location?.hostname !== "localhost" &&
-    window?.location?.hostname !== "127.0.0.1"
-    ? "https://" + window.location.hostname + "/file"
-    : BASE_URL + "/file";
+const DADATA_TOKEN = process.env.NEXT_PUBLIC_DADATA_TOKEN || "";
+const FILE_BASE_URL = process.env.FILE_BASE_URL || `${BASE_URL}/file`;
+
+/**
+ * Один и тот же префикс файлов на сервере и в браузере — иначе атрибуты
+ * src различаются между SSR и гидрацией (React сообщает о hydration mismatch).
+ * Запросы /file/* проксируются на бэкенд через rewrite в next.config.mjs.
+ */
+const FILE_URL = "/file";
 
 const apiRoutes = {
   GET_PROMO: "/promo/one",
@@ -115,6 +116,7 @@ export {
   IO_URL,
   BASE_URL,
   FILE_URL,
+  FILE_BASE_URL,
   DADATA_URL_GEO,
   DADATA_URL_STREET,
   DADATA_TOKEN,

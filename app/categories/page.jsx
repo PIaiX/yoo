@@ -1,0 +1,25 @@
+import Categories from "@/screens/Categories";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/jsonld";
+import { getCategoriesList } from "@/lib/server/content";
+import { pageMetadata } from "@/lib/server/page-meta";
+
+export async function generateMetadata() {
+  return pageMetadata("categories", { path: "/categories" });
+}
+
+export default async function CategoriesPage() {
+  const categories = await getCategoriesList();
+
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Главная", url: "/" },
+          { name: "Каталог", url: "/categories" },
+        ])}
+      />
+      <Categories initial={categories ? { categories } : null} />
+    </>
+  );
+}

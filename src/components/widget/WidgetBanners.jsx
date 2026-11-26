@@ -11,7 +11,7 @@ const WidgetBanners = memo((data) => {
   }
   const hasWindow = typeof window !== "undefined";
   const [mobile, setMobile] = useState(false);
-  const [width, setWidth] = useState(hasWindow ? window.innerWidth : null);
+  const [width, setWidth] = useState(null);
   let timeOutId = useRef();
 
   const [mouseMoved, setMouseMoved] = useState(false);
