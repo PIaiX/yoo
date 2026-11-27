@@ -10,12 +10,13 @@ import { getSiteContext } from "@/lib/server/site";
 /**
  * /product/:id в SPA открывал модалку поверх главной (Catalog читает
  * params.productId). Сохраняем UX 1:1, но добавляем товару собственные
- * метаданные и schema.org Product — их в SPA не было вовсе.
+ * метаданные и schema.org Product.
  */
 export async function generateMetadata({ params }) {
+  const { productId } = await params;
   const context = await getSiteContext();
   const product = await getProductById({
-    productId: params.productId,
+    productId,
     affiliateId: context.affiliate?.id,
     multiBrand: context.options?.multiBrand,
   });
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }) {
   }
 
   return pageMetadata("product", {
-    path: `/product/${params.productId}`,
+    path: `/product/${productId}`,
     entity: product
       ? {
           title: product.title,
@@ -39,11 +40,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ProductPage({ params }) {
+  const { productId } = await params;
   const context = await getSiteContext();
 
   const [product, catalog] = await Promise.all([
     getProductById({
-      productId: params.productId,
+      productId,
       affiliateId: context.affiliate?.id,
       multiBrand: context.options?.multiBrand,
     }),
@@ -55,15 +57,15 @@ export default async function ProductPage({ params }) {
 
   if (product === NOT_FOUND) notFound();
 
+  const jsonLd = await productJsonLd({
+    product,
+    options: context.options,
+    affiliate: context.affiliate,
+  });
+
   return (
     <>
-      <JsonLd
-        data={productJsonLd({
-          product,
-          options: context.options,
-          affiliate: context.affiliate,
-        })}
-      />
+      <JsonLd data={jsonLd} />
       <Home initial={catalog ? { catalog } : null} />
     </>
   );

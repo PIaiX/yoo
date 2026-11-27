@@ -10,9 +10,10 @@ import { resolvePageSeo } from "@/lib/seo";
 import { getSiteContext } from "@/lib/server/site";
 
 export async function generateMetadata({ params }) {
+  const { categoryId } = await params;
   const context = await getSiteContext();
   const category = await getCategoryById({
-    categoryId: params.categoryId,
+    categoryId,
     affiliateId: context.affiliate?.id,
     multiBrand: context.options?.multiBrand,
   });
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }) {
 
   const item = category ?? null;
   return pageMetadata("category", {
-    path: `/category/${params.categoryId}`,
+    path: `/category/${categoryId}`,
     entity: item
       ? {
           title: item.title,
@@ -37,9 +38,10 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function CategoryPage({ params }) {
+  const { categoryId } = await params;
   const context = await getSiteContext();
   const category = await getCategoryById({
-    categoryId: params.categoryId,
+    categoryId,
     affiliateId: context.affiliate?.id,
     multiBrand: context.options?.multiBrand,
   });
@@ -49,23 +51,22 @@ export default async function CategoryPage({ params }) {
 
   const seo = resolvePageSeo("category", {
     ...context,
-    entity: category ? { title: category.title, description: category.description } : null,
+    entity: category
+      ? { title: category.title, description: category.description }
+      : null,
   });
   const heading = resolveHeading(context.options, "category", seo);
+
+  const jsonLd = await breadcrumbJsonLd([
+    { name: "Главная", url: "/" },
+    { name: "Каталог", url: "/categories" },
+    { name: category?.title ?? "Категория", url: `/category/${categoryId}` },
+  ]);
 
   return (
     <>
       <PageHeading text={heading} />
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "Главная", url: "/" },
-          { name: "Каталог", url: "/categories" },
-          {
-            name: category?.title ?? "Категория",
-            url: `/category/${params.categoryId}`,
-          },
-        ])}
-      />
+      <JsonLd data={jsonLd} />
       <Category initial={category ? { category } : null} />
     </>
   );

@@ -1,7 +1,7 @@
 import { getBaseUrl } from "@/lib/seo";
 
-export default function robots() {
-  const baseUrl = getBaseUrl();
+export default async function robots() {
+  const baseUrl = await getBaseUrl();
 
   return {
     rules: [

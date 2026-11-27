@@ -22,7 +22,7 @@ import { getImageURL } from "@/helpers/all";
 export async function generateMetadata() {
   const context = await getSiteContext();
   const { options } = context;
-  const baseUrl = getBaseUrl();
+  const baseUrl = await getBaseUrl();
   const favicon = options?.favicon
     ? getImageURL({ path: options.favicon, type: "all/web/favicon", size: "full" })
     : null;
@@ -67,7 +67,14 @@ export default async function RootLayout({ children }) {
   const context = await getSiteContext();
   const initialState = buildInitialState(context);
   const { theme, style, className } = resolveTheme(context.options);
-  const cookieStore = cookies();
+
+  const structuredData = context.configured
+    ? [
+        await organizationJsonLd(context.options, context.affiliate),
+        await websiteJsonLd(context.options),
+      ]
+    : null;
+  const cookieStore = await cookies();
   const lang = cookieStore.get("lang")?.value || "ru";
 
   return (
@@ -93,14 +100,7 @@ export default async function RootLayout({ children }) {
             <ConfigPending />
           )}
         </Providers>
-        {context.configured && (
-          <JsonLd
-            data={[
-              organizationJsonLd(context.options, context.affiliate),
-              websiteJsonLd(context.options),
-            ]}
-          />
-        )}
+        {structuredData && <JsonLd data={structuredData} />}
       </body>
     </html>
   );

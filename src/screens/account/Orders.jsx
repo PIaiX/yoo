@@ -1,24 +1,121 @@
 "use client";
+
 import moment from "moment-timezone";
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { HiOutlineArrowLeftCircle } from "react-icons/hi2";
 import { useSelector, useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import DataTable from "../../components/DataTable";
+import {
+  HiOutlineChevronRight,
+  HiOutlineMapPin,
+  HiOutlineBanknotes,
+  HiOutlineTruck,
+  HiOutlineShoppingBag,
+} from "react-icons/hi2";
+import { useTranslation } from "react-i18next";
 import Empty from "../../components/Empty";
 import EmptyOrders from "../../components/empty/orders";
 import Meta from "../../components/Meta";
-import Status from "../../components/Status";
+import OrderStatus from "../../components/account/OrderStatus";
 import Loader from "../../components/utils/Loader";
 import socket from "../../config/socket";
-import { customPrice, deliveryData, paymentData } from "../../helpers/all";
+import {
+  customPrice,
+  deliveryData,
+  getImageURL,
+  paymentData,
+} from "../../helpers/all";
 import { getOrders } from "../../services/order";
-import { useTranslation } from "react-i18next";
 import { checkAuth } from "../../services/auth";
 import { setUser } from "../../store/reducers/authSlice";
 import AccountTitleReturn from "../../components/AccountTitleReturn";
 import { updateNotification } from "../../store/reducers/notificationSlice";
 
+const orderTotal = (order) =>
+  (order?.total ?? 0) -
+  (order?.pickupDiscount ?? 0) -
+  (order?.discount ?? 0) -
+  (order?.pointWriting ?? 0) +
+  (order?.deliveryPrice ?? 0);
+
+const OrderCard = ({ order, onClick }) => {
+  const { t } = useTranslation();
+  const products = Array.isArray(order?.products) ? order.products : [];
+
+  const thumbs = products
+    .map((product) =>
+      Array.isArray(product?.medias) && product.medias.length > 0
+        ? getImageURL({ path: product.medias, size: "mini" })
+        : null
+    )
+    .filter(Boolean)
+    .slice(0, 3);
+
+  const count = products.reduce((sum, item) => sum + (item?.count ?? 1), 0);
+  const hidden = products.length - thumbs.length;
+
+  const address =
+    order?.delivery === "pickup"
+      ? order?.affiliate?.[0]?.full ?? order?.affiliate?.[0]?.title ?? null
+      : [order?.street, order?.home].filter(Boolean).join(" ") || null;
+
+  return (
+    <li>
+      <button type="button" className="order-card" onClick={onClick}>
+        <div className="order-card__head">
+          <span className="order-card__number">
+            #{order.uid ? String(order.uid).toUpperCase() : order.id}
+          </span>
+          <span className="order-card__date">
+            {moment(order.createdAt).format("D MMMM, HH:mm")}
+          </span>
+          <OrderStatus statuses={order.statuses} color={order.statusColor} />
+        </div>
+
+        <div className="order-card__info">
+          {thumbs.length > 0 && (
+            <div className="order-card__thumbs">
+              {thumbs.map((src, index) => (
+                <img key={index} src={src} alt="" loading="lazy" />
+              ))}
+              {hidden > 0 && (
+                <span className="order-card__more">+{hidden}</span>
+              )}
+            </div>
+          )}
+
+          <ul className="order-card__meta">
+            <li>
+              <HiOutlineTruck />
+              <span>{t(deliveryData[order.delivery] ?? "Доставка")}</span>
+            </li>
+            <li>
+              <HiOutlineBanknotes />
+              <span>
+                {t(paymentData[order.payment] ?? "Картой при получении")}
+              </span>
+            </li>
+            {address && (
+              <li>
+                <HiOutlineMapPin />
+                <span>{address}</span>
+              </li>
+            )}
+          </ul>
+        </div>
+
+        <div className="order-card__foot">
+          <span className="order-card__count">
+            {count} {t("товаров")}
+          </span>
+          <span className="order-card__total">
+            {customPrice(orderTotal(order))}
+          </span>
+          <HiOutlineChevronRight className="order-card__arrow" />
+        </div>
+      </button>
+    </li>
+  );
+};
 const Orders = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -29,55 +126,6 @@ const Orders = () => {
     pagination: {},
   });
   const navigate = useNavigate();
-
-  const orderColumns = [
-    {
-      name: "id",
-      selector: "id",
-      width: 110,
-      cell: (row) => (
-        <span className="fw-6">
-          #{row.uid ? row.uid.toUpperCase() : row.id}
-        </span>
-      ),
-    },
-    {
-      name: t("Дата"),
-      selector: "createdAt",
-      cell: (row) => moment(row.createdAt).format("DD MMM YYYY HH:mm"),
-    },
-    {
-      name: t("Статус"),
-      selector: "status",
-      cell: (row) => <Status {...row} />,
-    },
-    {
-      name: t("Способ доставки"),
-      selector: "deliveryType",
-      cell: (row) => deliveryData[row.delivery],
-    },
-    {
-      name: t("Способ оплаты"),
-      selector: "payment",
-      cell: (row) => paymentData[row.payment],
-    },
-    {
-      name: t("Товары"),
-      selector: "payment",
-      cell: (row) => row?.products?.length,
-    },
-    {
-      name: t("Итого"),
-      width: "130px",
-      align: "right",
-      selector: "total",
-      cell: (row) => (
-        <div className="d-flex align-items-center">
-          <span>{customPrice(row.total)}</span>
-        </div>
-      ),
-    },
-  ];
 
   const onLoadUser = async () => {
     await checkAuth().then((auth) => auth && dispatch(setUser(auth)));
@@ -93,12 +141,7 @@ const Orders = () => {
   useEffect(() => {
     socket.on("orders/" + user.id, (data) => {
       if (data?.statuses?.length > 0) {
-        let newOrders = orders.items.map((e) => {
-          if (e.id === data.id) {
-            return data;
-          }
-          return e;
-        });
+        let newOrders = orders.items.map((e) => (e.id === data.id ? data : e));
         if (newOrders) {
           setOrders({ loading: false, items: newOrders });
         }
@@ -138,12 +181,22 @@ const Orders = () => {
     <section className="sec-orders">
       <Meta title={t("Заказы")} />
       <AccountTitleReturn title={t("Заказы")} />
-      <DataTable
-        onClick={(e) => navigate("/account/orders/" + e.id)}
-        columns={orderColumns}
-        data={orders.items}
-        pagination={orders.pagination}
-      />
+
+      <ul className="order-cards">
+        {orders.items.map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            onClick={() => navigate("/account/orders/" + order.id)}
+          />
+        ))}
+      </ul>
+
+      {orders?.pagination?.totalPages > 1 && (
+        <p className="text-muted fs-09 mt-3">
+          {t("Заказов")}: {orders.pagination.totalItems}
+        </p>
+      )}
     </section>
   );
 };

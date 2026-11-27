@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import ReactInputMask from "react-input-mask";
+import MaskedInput from "./MaskedInput";
 import CloseEye from "../svgs/CloseEye";
 import Eye from "../svgs/Eye";
 import { getNestedError } from "../../helpers/all";
@@ -78,7 +78,7 @@ const Input = memo(
               </button>
             </div>
           ) : mask ? (
-            <ReactInputMask
+            <MaskedInput
               id={"input-" + name}
               inputMode={inputMode}
               pattern={pattern}
@@ -87,7 +87,7 @@ const Input = memo(
               readOnly={readOnly}
               autoFocus={autoFocus}
               mask={mask}
-              type={type}
+              type={type === "custom" || !type ? "tel" : type}
               required
               defaultValue={defaultValue}
               placeholder={placeholder}

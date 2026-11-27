@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "postbuild": "node tools/postbuild.mjs"
   },
   "dependencies": {
     "@pbe/react-yandex-maps": "^1.2.5",
@@ -19,7 +20,7 @@
     "lodash": "^4.17.21",
     "moment": "^2.30.1",
     "moment-timezone": "^0.5.45",
-    "next": "^14.2.5",
+    "next": "^15.1.0",
     "react": "^18.3.1",
     "react-bootstrap": "^2.10.4",
     "react-device-detect": "^2.2.3",

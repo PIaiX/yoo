@@ -14,7 +14,7 @@ export default async function BlogsPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([
+        data={await breadcrumbJsonLd([
           { name: "Главная", url: "/" },
           { name: "Новости", url: "/blogs" },
         ])}

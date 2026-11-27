@@ -43,7 +43,7 @@ const Addresses = () => {
         <div className="d-flex align-items-center justify-content-between">
           <AccountTitleReturn title={t("Адреса")} />
 
-          <Link to="add" className="w-xs-100 btn-primary mb-3">
+          <Link to="/account/addresses/add" className="w-xs-100 btn-primary mb-3">
             {t("Добавить адрес")}
           </Link>
         </div>

@@ -47,6 +47,33 @@ const Footer = memo(() => {
   ].filter((item) => item?.href?.status && item?.href?.value);
 
   const phones = (selectedAffiliate?.phone ?? []).filter(Boolean);
+
+  // Ссылки подвала: сначала базовые разделы каталога, затем пункты из конфига.
+  // Дубли отсекаем по адресу, поэтому «Контакты» не повторяются в двух колонках.
+  const navLinks = [];
+  const infoLinks = [];
+  const seen = new Set();
+
+  const addLink = (list, href, title) => {
+    if (!href || !title || seen.has(href)) return;
+    seen.add(href);
+    list.push({ href, title });
+  };
+
+  addLink(navLinks, "/categories", t("Меню"));
+  addLink(navLinks, "/promo", t("Акции"));
+  addLink(navLinks, "/blogs", t("Новости"));
+  menu.forEach((item) => {
+    addLink(navLinks, item?.link ?? item?.page, t(item.title));
+  });
+
+  addLink(infoLinks, "/documents", t("Правовая информация"));
+  addLink(infoLinks, "/policy", t("Политика конфиденциальности"));
+  addLink(infoLinks, "/policy-cookie", t("Cookie"));
+  if (!seen.has("/contact")) {
+    addLink(infoLinks, "/contact", t("Контакты"));
+  }
+
   const hasApp =
     Boolean(options?.app?.accountApple && options?.app?.titleIos) ||
     Boolean(options?.app?.nameAndroid || options?.app?.name);
@@ -133,20 +160,9 @@ const Footer = memo(() => {
             <div className="col-6 col-lg-2">
               <div className="site-footer__heading">{t("Навигация")}</div>
               <ul className="site-footer__links">
-                <li>
-                  <Link to="/categories">{t("Меню")}</Link>
-                </li>
-                <li>
-                  <Link to="/promo">{t("Акции")}</Link>
-                </li>
-                <li>
-                  <Link to="/blogs">{t("Новости")}</Link>
-                </li>
-                {menu.slice(0, 4).map((item, index) => (
+                {navLinks.map((link, index) => (
                   <li key={index}>
-                    <Link to={item?.link ?? item?.page ?? "/"}>
-                      {t(item.title)}
-                    </Link>
+                    <Link to={link.href}>{link.title}</Link>
                   </li>
                 ))}
               </ul>
@@ -156,21 +172,11 @@ const Footer = memo(() => {
             <div className="col-6 col-lg-2">
               <div className="site-footer__heading">{t("Информация")}</div>
               <ul className="site-footer__links">
-                <li>
-                  <Link to="/documents">{t("Правовая информация")}</Link>
-                </li>
-                <li>
-                  <Link to="/info">{t("О доставке")}</Link>
-                </li>
-                <li>
-                  <Link to="/contact">{t("Контакты")}</Link>
-                </li>
-                <li>
-                  <Link to="/delivery">{t("Доставка и оплата")}</Link>
-                </li>
-                <li>
-                  <Link to="/policy-cookie">{t("Cookie")}</Link>
-                </li>
+                {infoLinks.map((link, index) => (
+                  <li key={index}>
+                    <Link to={link.href}>{link.title}</Link>
+                  </li>
+                ))}
               </ul>
             </div>
 

@@ -1,112 +1,100 @@
 "use client";
+
 import React from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
   HiOutlineCog8Tooth,
   HiOutlineShoppingBag,
   HiOutlineMapPin,
+  HiOutlineBellAlert,
+  HiOutlineLifebuoy,
   HiOutlineArrowRightOnRectangle,
 } from "react-icons/hi2";
-import { useSelector } from "react-redux";
-import { useDispatch } from "react-redux";
-import { logout } from "../../services/auth";
+import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { logout } from "../../services/auth";
 
-const AccountMenu = () => {
+const TILES = [
+  { to: "/account/orders", icon: HiOutlineShoppingBag, label: "Заказы" },
+  { to: "/account/addresses", icon: HiOutlineMapPin, label: "Адреса" },
+  {
+    to: "/account/notifications",
+    icon: HiOutlineBellAlert,
+    label: "Уведомления",
+  },
+  { to: "/account/support", icon: HiOutlineLifebuoy, label: "Поддержка" },
+];
+
+/** Мобильный кабинет: карточка профиля + плитки разделов. */
+const AccountMenuMobile = () => {
   const user = useSelector((state) => state.auth.user);
+  const notification = useSelector((state) => state.notification);
   const dispatch = useDispatch();
-  const navigaion = useNavigate();
+  const navigate = useNavigate();
   const { t } = useTranslation();
+
+  const initial = (user?.firstName || user?.email || "A")
+    .toString()
+    .slice(0, 1)
+    .toUpperCase();
 
   return (
     <div className="account-menu">
-      <div className="box p-3 p-sm-3 d-flex align-items-center mb-2 mb-sm-2">
-        <div className="icon">
-          <span>
-            {user.firstName ? user.firstName.slice(0, 1).toUpperCase() : "A"}
-          </span>
+      <div className="account-profile">
+        <div className="account-profile__avatar">{initial}</div>
+        <div className="account-profile__info">
+          <b>{user?.firstName ? t(user.firstName) : t("Мой профиль")}</b>
+          {user?.phone && (
+            <a href={"tel:" + user.phone}>
+              +{user.phone.replace(/^(.{2})([0-9]{5})/, "$1*****")}
+            </a>
+          )}
+          {!user?.phone && user?.email && <span>{user.email}</span>}
         </div>
-        <div className="flex-1">
-          <h6>{t(user.firstName)}</h6>
-          {/* <p>
-            <a href="tel:+79198563658">+7 919 856-36-58</a>
-          </p> */}
-        </div>
-        <Link to="settings" className="btn-settings">
+        <Link to="/account/settings" className="account-profile__settings">
           <HiOutlineCog8Tooth />
         </Link>
       </div>
-      <ul className="list-unstyled row row-cols-3 gx-2 gx-sm-2 gx-md-2 mb-2">
-        <li>
-          <div className="box main-color text-center p-2 p-sm-2 h-100">
-            <span className="fs-18">{user.point}</span>&nbsp;
-            <span className="fw-6 fs-18">Б</span>
-          </div>
-        </li>
-        <li>
-          <NavLink
-            to="orders"
-            className="box-blue d-flex flex-column align-items-center justify-content-center p-2 p-sm-2 h-100"
-          >
-            <HiOutlineShoppingBag className="main-color fs-18 mb-1 mb-sm-2" />
-            <div className="main-color fw-6">{t("Заказы")}</div>
-          </NavLink>
-        </li>
-        <li>
-          <NavLink
-            to="addresses"
-            className="box-blue d-flex flex-column align-items-center justify-content-center p-2 p-sm-2 h-100"
-          >
-            <HiOutlineMapPin className="main-color fs-18 mb-1 mb-sm-2" />
-            <div className="main-color fw-6">{t("Адреса")}</div>
-          </NavLink>
-        </li>
-      </ul>
-      <a
-        className="box-blue d-flex flex-column align-items-center justify-content-center p-2 p-sm-2 h-100 mb-2"
+
+      <div className="account-balance">
+        <span>{t("Бонусный баланс")}</span>
+        <b>
+          {user?.point ?? 0} <i>Б</i>
+        </b>
+      </div>
+
+      <nav className="account-tiles">
+        {TILES.map((item) => {
+          const Icon = item.icon;
+          const count =
+            item.to === "/account/notifications"
+              ? notification?.notification
+              : item.to === "/account/orders"
+              ? notification?.order
+              : 0;
+          return (
+            <NavLink key={item.to} to={item.to} className="account-tile">
+              <Icon />
+              <span>{t(item.label)}</span>
+              {count > 0 && <b className="account-tile__badge">{count}</b>}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      <button
+        type="button"
+        className="account-logout"
         onClick={() => {
           dispatch(logout());
-          navigaion("/login");
+          navigate("/login");
         }}
       >
-        <HiOutlineArrowRightOnRectangle className="main-color fs-18 mb-1 mb-sm-2" />
-        <div className="main-color fw-6">{t("Выйти")}</div>
-      </a>
-      {/* <div className="gradient-block mb-3"></div> */}
-      {/* <nav className="mb-3">
-        <ul>
-          <li>
-            <NavLink to="notifications">
-              <HiOutlineBellAlert />
-              <div>Уведомления</div>
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="offers">
-              <HiOutlineBolt />
-              <div>Акции и промокоды</div>
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="bonus">
-              <HiOutlineStar />
-              <div>Бонусная программа</div>
-            </NavLink>
-          </li>
-          <li>
-            <NavLink to="payment">
-              <HiOutlineCreditCard />
-              <div>Способы оплаты</div>
-            </NavLink>
-          </li>
-        </ul>
-      </nav> */}
-      {/* <Link to="support" className="btn-orange fs-12 w-100 rounded-3">
-        <HiOutlineLifebuoy className="fs-15 me-2" />
-        <div>Тех. подержка</div>
-      </Link> */}
+        <HiOutlineArrowRightOnRectangle />
+        <span>{t("Выйти")}</span>
+      </button>
     </div>
   );
 };
 
-export default AccountMenu;
+export default AccountMenuMobile;

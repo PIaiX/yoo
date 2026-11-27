@@ -30,7 +30,7 @@ const STATIC_ROUTES = [
  * который отдаёт полное меню сайта (в блоке `menu`).
  */
 export default async function sitemap() {
-  const baseUrl = getBaseUrl();
+  const baseUrl = await getBaseUrl();
   const context = await getSiteContext();
 
   const [home, sales, blogs, documents] = await Promise.all([

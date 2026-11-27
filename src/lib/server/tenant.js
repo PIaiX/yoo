@@ -11,9 +11,10 @@ export const TENANT_COOKIE = "__tenant";
  *  - на localhost/приватных адресах (даже на production-сборке);
  *  - в production на реальном домене — только при ALLOW_TENANT_OVERRIDE=true.
  */
-export function getTenantOverride(host) {
+export async function getTenantOverride(host) {
   try {
-    const value = cookies().get(TENANT_COOKIE)?.value;
+    const cookieStore = await cookies();
+    const value = cookieStore.get(TENANT_COOKIE)?.value;
     if (!value) return null;
 
     const allowed =
@@ -27,42 +28,34 @@ export function getTenantOverride(host) {
   }
 }
 
-/**
- * Домен текущего запроса → список projectName, которые нужно попробовать.
- * Заголовки читаются один раз за запрос.
- */
-export function getRequestProjectCandidates() {
-  let host = "";
-
+/** Заголовки запроса (Next 15: асинхронные). */
+export async function getRequestHost() {
   try {
-    const headerList = headers();
-    host =
+    const headerList = await headers();
+    return (
       headerList.get("x-forwarded-host") ||
       headerList.get("x-original-host") ||
       headerList.get("host") ||
-      "";
+      ""
+    )
+      .split(",")[0]
+      .trim();
   } catch (error) {
-    // headers() недоступны (например, при генерации статики вне запроса)
+    return "";
   }
+}
 
-  const override = getTenantOverride(host);
+/**
+ * Домен текущего запроса → список projectName, которые нужно попробовать.
+ */
+export async function getRequestProjectCandidates() {
+  const host = await getRequestHost();
+
+  const override = await getTenantOverride(host);
   if (override) {
     // Явный выбор в dev имеет приоритет над хостом и env.
     return [override];
   }
 
   return getProjectCandidates(host);
-}
-
-export function getRequestHost() {
-  try {
-    const headerList = headers();
-    return (
-      headerList.get("x-forwarded-host") ||
-      headerList.get("host") ||
-      ""
-    ).split(",")[0].trim();
-  } catch (error) {
-    return "";
-  }
 }

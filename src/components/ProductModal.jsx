@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Col, OverlayTrigger, Popover, Row } from "react-bootstrap";
 // import Notice from "../components/Notice";
 // import ProductCard from "./ProductCard";
@@ -28,6 +28,7 @@ import {
   sortMain,
 } from "../helpers/all";
 import { getProduct } from "../services/product";
+import { setClientPageMeta, resetClientPageMeta } from "../helpers/client-meta";
 import ButtonCartProductModal from "./ButtonCartProductModal";
 import Empty from "./Empty";
 import EmptyCatalog from "./empty/catalog";
@@ -145,6 +146,39 @@ const ProductModal = memo((data) => {
       })
       .catch(() => setProduct((data) => ({ ...data, loading: false })));
   }, [options, data, productId, selectedAffiliate]);
+
+  // Карточка открывается в модалке, URL меняется через history.replaceState —
+  // поэтому заголовок/описание/canonical обновляем вручную и возвращаем назад
+  // при закрытии, иначе вкладка остаётся с заголовком предыдущей страницы.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    if (!product?.id || product?.loading) return undefined;
+
+    const name = product.title;
+    const brand = selectedAffiliate?.title || options?.title;
+    const site = options?.title ?? "";
+
+    const title = options?.seo?.product?.title
+      ? generateSeoText({ text: options.seo.product.title, name, site })
+      : brand
+      ? `${brand} - ${name}`
+      : name;
+
+    const description = options?.seo?.product?.description
+      ? generateSeoText({ text: options.seo.product.description, name, site })
+      : product.description || product?.options?.subtitle || name;
+
+    setClientPageMeta({
+      title,
+      description,
+      path: `/product/${product.id}`,
+      image: product?.medias?.[0]?.media
+        ? `/file/product/${product.medias[0].media}`
+        : null,
+    });
+
+    return () => resetClientPageMeta();
+  }, [product?.id, product?.loading, options, selectedAffiliate]);
 
   useLayoutEffect(() => {
     onLoad();

@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import {
   IoCartOutline,
-  IoGridOutline,
   IoHomeOutline,
   IoPersonOutline,
   IoSearchOutline,
@@ -34,12 +33,6 @@ export default function MobileDock() {
           <NavLink to="/" end className="mobile-dock__link">
             <IoHomeOutline />
             <span>{t("Главная")}</span>
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="/categories" className="mobile-dock__link">
-            <IoGridOutline />
-            <span>{t("Меню")}</span>
           </NavLink>
         </li>
         <li>

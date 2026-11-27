@@ -11,7 +11,7 @@ export async function pageMetadata(
 ) {
   const context = await getSiteContext();
   const seo = resolvePageSeo(page, { ...context, entity });
-  return buildMetadata({
+  return await buildMetadata({
     seo: {
       ...seo,
       ...(title ? { title } : {}),

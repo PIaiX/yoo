@@ -1,13 +1,14 @@
 import { getImageURL } from "@/helpers/all";
 import { getBaseUrl } from "./seo";
 
-const absolute = (path) => {
+const absolute = async (path) => {
   if (!path) return null;
   if (String(path).startsWith("http")) return String(path);
-  return `${getBaseUrl()}${path.startsWith("/") ? "" : "/"}${path}`;
+  const base = await getBaseUrl();
+  return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
 };
 
-const mediaUrl = (path, type, size = "full") =>
+const mediaUrl = async (path, type, size = "full") =>
   absolute(getImageURL({ path, type, size }));
 
 const socialLinks = (options) =>
@@ -21,18 +22,20 @@ const socialLinks = (options) =>
 /**
  * schema.org разметка. Данные берутся из тех же полей конфига,
  * что и витрина (options.info / options.app / сущности бэкенда).
+ * Функции асинхронные: базовый URL берётся из headers() (Next 15).
  */
-export function organizationJsonLd(options, affiliate) {
-  const base = getBaseUrl();
+export async function organizationJsonLd(options, affiliate) {
+  const base = await getBaseUrl();
   const name = affiliate?.title || options?.title || "YooApp";
+  const logo = (await mediaUrl(options?.logo, "all/web/logo")) ?? `${base}/logo.png`;
 
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
     name,
     url: base,
-    logo: mediaUrl(options?.logo, "all/web/logo") ?? `${base}/logo.png`,
-    image: mediaUrl(options?.logo, "all/web/logo") ?? `${base}/logo.png`,
+    logo,
+    image: logo,
     sameAs: socialLinks(options),
     ...(affiliate?.phone?.[0]
       ? { telephone: String(affiliate.phone[0]) }
@@ -42,8 +45,8 @@ export function organizationJsonLd(options, affiliate) {
   };
 }
 
-export function websiteJsonLd(options) {
-  const base = getBaseUrl();
+export async function websiteJsonLd(options) {
+  const base = await getBaseUrl();
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -58,21 +61,19 @@ export function websiteJsonLd(options) {
   };
 }
 
-export function productJsonLd({ product, options, affiliate }) {
+export async function productJsonLd({ product, options, affiliate }) {
   if (!product?.id) return null;
-  const base = getBaseUrl();
+  const base = await getBaseUrl();
   const price = Number(product.price ?? 0);
   const image =
-    mediaUrl(product.medias, "product") ?? `${base}/imgs/empty-product-image.png`;
+    (await mediaUrl(product.medias, "product")) ??
+    `${base}/imgs/empty-product-image.png`;
 
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description:
-      product.description ||
-      product?.options?.subtitle ||
-      product.title,
+    description: product.description || product?.options?.subtitle || product.title,
     image: [image],
     sku: String(product.id),
     brand: {
@@ -92,30 +93,32 @@ export function productJsonLd({ product, options, affiliate }) {
   };
 }
 
-export function offerJsonLd({ sale }) {
+export async function offerJsonLd({ sale }) {
   if (!sale?.id) return null;
-  const base = getBaseUrl();
+  const base = await getBaseUrl();
   return {
     "@context": "https://schema.org",
     "@type": "Offer",
     name: sale.title,
     description: sale.desc || sale.title,
     url: `${base}/promo/${sale.id}`,
-    image: mediaUrl(sale.medias, "sale"),
+    image: await mediaUrl(sale.medias, "sale"),
     availability: "https://schema.org/InStock",
     priceCurrency: "RUB",
   };
 }
 
-export function articleJsonLd({ blog, options, affiliate }) {
+export async function articleJsonLd({ blog, options, affiliate }) {
   if (!blog?.id) return null;
-  const base = getBaseUrl();
+  const base = await getBaseUrl();
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: blog.title,
-    description: String(blog.content || "").replace(/<[^>]+>/g, " ").slice(0, 300),
-    image: mediaUrl(blog.media, "blog"),
+    description: String(blog.content || "")
+      .replace(/<[^>]+>/g, " ")
+      .slice(0, 300),
+    image: await mediaUrl(blog.media, "blog"),
     url: `${base}/blog/${blog.id}`,
     mainEntityOfPage: { "@type": "WebPage", "@id": `${base}/blog/${blog.id}` },
     author: {
@@ -125,13 +128,13 @@ export function articleJsonLd({ blog, options, affiliate }) {
     publisher: {
       "@type": "Organization",
       name: options?.title || "YooApp",
-      logo: mediaUrl(options?.logo, "all/web/logo"),
+      logo: await mediaUrl(options?.logo, "all/web/logo"),
     },
   };
 }
 
-export function breadcrumbJsonLd(items = []) {
-  const base = getBaseUrl();
+export async function breadcrumbJsonLd(items = []) {
+  const base = await getBaseUrl();
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -139,7 +142,10 @@ export function breadcrumbJsonLd(items = []) {
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: item.url?.startsWith("http") ? item.url : `${base}${item.url}`,
+      item:
+        item.url?.startsWith("http") || !item.url
+          ? item.url
+          : `${base}${item.url}`,
     })),
   };
 }

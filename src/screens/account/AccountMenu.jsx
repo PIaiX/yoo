@@ -1,96 +1,73 @@
 "use client";
-import React from "react";
+
+import React, { memo } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   HiOutlineShoppingBag,
   HiOutlineMapPin,
-  HiOutlineArrowRightOnRectangle,
   HiOutlineBellAlert,
   HiOutlineLifebuoy,
+  HiOutlineArrowRightOnRectangle,
 } from "react-icons/hi2";
 import { useDispatch, useSelector } from "react-redux";
-import { logout } from "../../services/auth";
 import { useTranslation } from "react-i18next";
-import { memo } from "react";
+import { logout } from "../../services/auth";
+
+/**
+ * Левая навигация кабинета. Ссылки абсолютные (/account/...), иначе
+ * относительные пути накладывались: /account/orders/orders и т.п.
+ */
+const ITEMS = [
+  { to: "/account/orders", icon: HiOutlineShoppingBag, label: "Заказы", counter: "order" },
+  { to: "/account/addresses", icon: HiOutlineMapPin, label: "Адреса" },
+  {
+    to: "/account/notifications",
+    icon: HiOutlineBellAlert,
+    label: "Уведомления",
+    counter: "notification",
+  },
+  {
+    to: "/account/support",
+    icon: HiOutlineLifebuoy,
+    label: "Поддержка",
+    counter: "message",
+  },
+];
 
 const AccountMenu = memo(() => {
   const notification = useSelector((state) => state.notification);
   const dispatch = useDispatch();
-  const navigaion = useNavigate();
+  const navigate = useNavigate();
   const { t } = useTranslation();
 
   return (
     <nav className="account-nav">
       <ul>
-        <li>
-          <NavLink to="orders">
-            <HiOutlineShoppingBag />
-            <div>{t("Заказы")}</div>
-            {notification?.order > 0 && (
-              <span className="badge px-2">{notification.order}</span>
-            )}
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="addresses">
-            <HiOutlineMapPin />
-            <div>{t("Адреса")}</div>
-          </NavLink>
-        </li>
-        {/* <li>
-          <NavLink to="favorites">
-            <HiOutlineHeart />
-            <div>{t('Избранное')}</div>
-          </NavLink>
-        </li> */}
-        <li>
-          <NavLink to="notifications">
-            <HiOutlineBellAlert />
-            <div>{t("Уведомления")}</div>
-            {notification?.notification > 0 && (
-              <span className="badge px-2">{notification.notification}</span>
-            )}
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="support">
-            <HiOutlineLifebuoy />
-            <div>{t("Тех поддержка")}</div>
-            {notification?.message > 0 && (
-              <span className="badge px-2">{notification.message}</span>
-            )}
-          </NavLink>
-        </li>
-        <li>
-          <a
+        {ITEMS.map((item) => {
+          const Icon = item.icon;
+          const count = item.counter ? notification?.[item.counter] : 0;
+          return (
+            <li key={item.to}>
+              <NavLink to={item.to}>
+                <Icon />
+                <span>{t(item.label)}</span>
+                {count > 0 && <b className="account-nav__badge">{count}</b>}
+              </NavLink>
+            </li>
+          );
+        })}
+        <li className="account-nav__logout">
+          <button
+            type="button"
             onClick={() => {
               dispatch(logout());
-              navigaion("/login");
+              navigate("/login");
             }}
           >
             <HiOutlineArrowRightOnRectangle />
-            <div>{t("Выйти")}</div>
-          </a>
+            <span>{t("Выйти")}</span>
+          </button>
         </li>
-
-        {/* <li>
-          <NavLink to="bonus">
-            <HiOutlineStar/>
-            <div>Бонусная программа</div>
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="payment">
-            <HiOutlineCreditCard/>
-            <div>Способы оплаты</div>
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="offers">
-            <HiOutlineBolt/>
-            <div>Акции и промокоды</div>
-          </NavLink>
-        </li> */}
       </ul>
     </nav>
   );

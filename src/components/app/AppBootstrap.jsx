@@ -71,6 +71,29 @@ const AppBootstrap = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* ---------- заглушка для несуществующих изображений ---------- */
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    const FALLBACK = "/imgs/empty-product-image.png";
+
+    const onError = (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      if (target.dataset.fallbackApplied) return;
+      if (!target.src || target.src.endsWith(FALLBACK)) return;
+      // логотип/фавикон не подменяем товарной заглушкой
+      if (target.dataset.noFallback === "true") return;
+
+      target.dataset.fallbackApplied = "1";
+      target.classList.add("img-fallback");
+      target.src = FALLBACK;
+    };
+
+    document.addEventListener("error", onError, true);
+    return () => document.removeEventListener("error", onError, true);
+  }, []);
+
   /* ---------- тема ---------- */
   useEffect(() => {
     if (typeof document === "undefined") return;

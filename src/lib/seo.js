@@ -271,13 +271,13 @@ export function resolvePageSeo(page, ctx = {}) {
 }
 
 /** Абсолютный адрес сайта: env → заголовки запроса → localhost. */
-export function getBaseUrl() {
+export async function getBaseUrl() {
   const envUrl =
     process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "";
   if (envUrl) return envUrl.replace(/\/$/, "");
 
   try {
-    const headerList = headers();
+    const headerList = await headers();
     const host =
       headerList.get("x-forwarded-host") || headerList.get("host");
     if (host) {
@@ -296,16 +296,17 @@ export function getBaseUrl() {
 }
 
 /** Абсолютный адрес изображения по умолчанию — логотип из конфига. */
-export function defaultImageUrl(options) {
+export async function defaultImageUrl(options) {
+  const base = await getBaseUrl();
   const logo = options?.logodark || options?.logo;
-  if (!logo) return `${getBaseUrl()}/yooapp.png`;
+  if (!logo) return `${base}/yooapp.png`;
   const path = Array.isArray(logo)
     ? logo[0]?.media
     : typeof logo === "object"
     ? logo?.media
     : logo;
-  if (!path) return `${getBaseUrl()}/yooapp.png`;
-  return `${getBaseUrl()}/file/all/web/logo/${path}`;
+  if (!path) return `${base}/yooapp.png`;
+  return `${base}/file/all/web/logo/${path}`;
 }
 
 const truncate = (value, length = 160) =>
@@ -315,7 +316,7 @@ const truncate = (value, length = 160) =>
  * Собирает объект Metadata для Next.js: canonical, OG, Twitter,
  * robots, alternate — из реальных полей конфига.
  */
-export function buildMetadata({
+export async function buildMetadata({
   seo = {},
   path = "/",
   options = {},
@@ -324,7 +325,7 @@ export function buildMetadata({
   noindex = false,
   lang = "ru",
 } = {}) {
-  const baseUrl = getBaseUrl();
+  const baseUrl = await getBaseUrl();
   const canonical = `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
   const title = truncate(seo.title, 120) || options?.title || "YooApp";
   const description = truncate(seo.description);
@@ -333,7 +334,7 @@ export function buildMetadata({
       ? image
       : image
       ? `${baseUrl}${image.startsWith("/") ? "" : "/"}${image}`
-      : defaultImageUrl(options);
+      : await defaultImageUrl(options);
 
   const verification = options?.yandexVerifyId
     ? { yandex: options.yandexVerifyId }

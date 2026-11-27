@@ -8,7 +8,7 @@ const AccountTitleReturn = (props) => {
 
   return (
     <div
-      className={"d-flex align-items-center flex-wrap mb-4 " + props.className}
+      className={"account-page-head " + (props.className ?? "")}
     >
       {props.link && (
         <Link to={props.link} className="link-return">

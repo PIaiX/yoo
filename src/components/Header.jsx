@@ -31,7 +31,10 @@ import {
 } from "react-icons/hi2";
 import {
   IoChevronDown,
+  IoChevronForwardOutline,
   IoCloseOutline,
+  IoLocationOutline,
+  IoPhonePortraitOutline,
   IoStorefrontOutline,
 } from "react-icons/io5";
 import { MdOutlineDeliveryDining } from "react-icons/md";
@@ -58,6 +61,9 @@ import {
 import { editDeliveryCheckout } from "../store/reducers/checkoutSlice";
 import { updateStartSettings } from "../store/reducers/settingsSlice";
 import DeliveryBar from "./DeliveryBar";
+import MenuDrawer from "./header/MenuDrawer";
+import DeliveryModal from "./header/DeliveryModal";
+import AppModal from "./header/AppModal";
 import ScrollToTop from "./ScrollToTop";
 import MenuIcon from "./svgs/MenuIcon";
 import ButtonClose from "./utils/ButtonClose";
@@ -88,6 +94,8 @@ const Header = memo(() => {
   const notification = useSelector((state) => state.notification);
   const dispatch = useDispatch();
   const [showMenu, setShowMenu] = useState(false);
+  const [showDelivery, setShowDelivery] = useState(false);
+  const [showApp, setShowApp] = useState(false);
   const [showCity, setShowCity] = useState(false);
   const [showBrand, setShowBrand] = useState(false);
   const count = getCount(cart);
@@ -125,8 +133,8 @@ const Header = memo(() => {
 
     let foundCities = cities.filter((city) =>
       city.relationCities.some((relationCity) =>
-        affiliateIds.includes(relationCity.affiliateId)
-      )
+        affiliateIds.includes(relationCity.affiliateId),
+      ),
     );
 
     if (foundCities?.length > 0) {
@@ -141,7 +149,7 @@ const Header = memo(() => {
       });
     } else {
       affiliate.forEach((e) =>
-        locations.push({ city: e.options.city.toLowerCase() })
+        locations.push({ city: e.options.city.toLowerCase() }),
       );
     }
   }
@@ -177,7 +185,7 @@ const Header = memo(() => {
                 e2.options?.alias
                   .toLowerCase()
                   .includes(value.toLowerCase()))) &&
-            searchList.push(e2)
+            searchList.push(e2),
         );
       });
       setSearch(searchList);
@@ -259,11 +267,11 @@ const Header = memo(() => {
         }
       } catch (err) {
         return NotificationManager.error(
-          t("Доставка на данный адрес не производится")
+          t("Доставка на данный адрес не производится"),
         );
       }
     },
-    [data]
+    [data],
   );
 
   const onKeyDown = useCallback(
@@ -275,7 +283,7 @@ const Header = memo(() => {
         clickAddress(streets[0]);
       }
     },
-    [showDropdown, streets]
+    [showDropdown, streets],
   );
 
   useEffect(() => {
@@ -296,7 +304,7 @@ const Header = memo(() => {
     if (cities && cities?.length > 0) {
       if (settingsCity && !city) {
         let defaultCity = cities.find(
-          (e) => e.title.toLowerCase() === settingsCity.toLowerCase()
+          (e) => e.title.toLowerCase() === settingsCity.toLowerCase(),
         );
         if (defaultCity) {
           dispatch(updateCity(defaultCity));
@@ -316,7 +324,7 @@ const Header = memo(() => {
       // Сортируем страны по алфавиту
       const sortedCountries = Object.entries(groupedCities)
         .sort(([countryA, citiesA], [countryB, citiesB]) =>
-          countryA.localeCompare(countryB)
+          countryA.localeCompare(countryB),
         )
         .map(([country, cities]) => ({ country, cities }));
 
@@ -407,7 +415,7 @@ const Header = memo(() => {
 
       if (!data?.zone) {
         return NotificationManager.error(
-          t("Доставка на данный адрес не производится")
+          t("Доставка на данный адрес не производится"),
         );
       }
       NotificationManager.success(t("Адрес успешно добавлен"));
@@ -427,7 +435,7 @@ const Header = memo(() => {
       ]);
       mapRef.current.setZoom(11);
     },
-    [isAuth, mapRef]
+    [isAuth, mapRef],
   );
 
   const onSubmitCite = useCallback(
@@ -439,7 +447,7 @@ const Header = memo(() => {
       dispatch(mainAddressEdit(false));
       setShowCity(false);
     },
-    [isAuth, mapRef]
+    [isAuth, mapRef],
   );
 
   const mapPoligone = useMemo(() => {
@@ -464,13 +472,13 @@ const Header = memo(() => {
                     selectedAddress?.coordinates?.lat
                       ? selectedAddress.coordinates.lat
                       : selectedAddress?.lat
-                      ? selectedAddress.lat
-                      : selectedAffiliate.options?.coordinates?.lat,
+                        ? selectedAddress.lat
+                        : selectedAffiliate.options?.coordinates?.lat,
                     selectedAddress?.coordinates?.lon
                       ? selectedAddress.coordinates.lon
                       : selectedAddress?.lon
-                      ? selectedAddress.lon
-                      : selectedAffiliate.options?.coordinates?.lon,
+                        ? selectedAddress.lon
+                        : selectedAffiliate.options?.coordinates?.lon,
                   ],
                   zoom: 11,
                 }}
@@ -534,7 +542,7 @@ const Header = memo(() => {
                             e.options.coordinates.lon,
                           ]}
                         />
-                      )
+                      ),
                   )
                 )}
                 {zonesData?.length > 0 &&
@@ -566,28 +574,28 @@ const Header = memo(() => {
                       ${
                         e.minPrice > 0
                           ? `<p>${t("Минимальная сумма заказа")} ${customPrice(
-                              e.minPrice
+                              e.minPrice,
                             )}</p>`
                           : ""
                       }
                       ${
                         e.priceFree > 0
                           ? `<p>${t("Бесплатная доставка от")} ${customPrice(
-                              e.priceFree
+                              e.priceFree,
                             )}</p>`
                           : ""
                       }
                       ${
                         e.price > 0
                           ? `<p>${t("Стоимость доставки")} ${customPrice(
-                              e.price
+                              e.price,
                             )}</p>`
                           : ""
                       }
                       ${
                         e.time > 0
                           ? `<p>${t("Время доставки от")} ${e.time} ${t(
-                              "мин"
+                              "мин",
                             )}</p>`
                           : ""
                       }
@@ -629,230 +637,108 @@ const Header = memo(() => {
           size: "full",
         })
       : options?.logo
-      ? getImageURL({
-          path: options.logo,
-          type: "all/web/logo",
-          size: "full",
-        })
-      : null) || "/logo.png";
+        ? getImageURL({
+            path: options.logo,
+            type: "all/web/logo",
+            size: "full",
+          })
+        : null) || "/logo.png";
+
+  // кнопка «Скачать приложение» и время ожидания в шапке
+  const hasApp =
+    Boolean(options?.app?.accountApple && options?.app?.titleIos) ||
+    Boolean(options?.app?.nameAndroid || options?.app?.name);
+
+  const addressLabel =
+    delivery === "delivery"
+      ? selectedAddress?.street
+        ? `${selectedAddress.street} ${selectedAddress.home ?? ""}`.trim()
+        : t("Укажите адрес")
+      : selectedAffiliate?.title ||
+        selectedAffiliate?.full ||
+        t("Выберите филиал");
 
   return (
     <>
       <header className="site-header">
-        <Container className="h-100">
-          <nav className="h-100">
-            <div className="user-select d-flex align-items-center">
-              <Link draggable="false" to="/" className="me-2 me-xxl-3">
-                <img
-                  draggable="false"
-                  src={logoSrc}
-                  alt={options?.title ?? "YOOAPP"}
-                  className="logo"
-                />
-              </Link>
-              <ul className="text-menu">
-                {options?.multiBrand && affiliate?.length > 0 && (
-                  <li>
-                    <a onClick={() => setShowBrand(true)} className="fw-6">
-                      {t(
-                        selectedAffiliate?.title ??
-                          selectedAffiliate?.full ??
-                          "Выберите бренд"
-                      )}
-                    </a>
-                  </li>
-                )}
+        <Container className="site-header__inner">
+          <div className="site-header__row">
+            <button
+              type="button"
+              className="hdr-burger"
+              onClick={() => setShowMenu(true)}
+              aria-label={t("Меню")}
+            >
+              <MenuIcon />
+            </button>
 
-                {deliveryArray?.length > 0 &&
-                !options?.hideDeliverySelect &&
-                !options?.startSettings ? (
-                  <li className="d-sm-inline-flex">
-                    <Select
-                      className="fw-5"
-                      data={deliveryArray}
-                      value={delivery}
-                      onClick={(e) => dispatch(editDeliveryCheckout(e.value))}
-                    />
-                  </li>
-                ) : (
-                  options?.startSettings &&
-                  deliveryArray?.length > 0 &&
-                  !options?.hideDeliverySelect && (
-                    <li className="d-sm-inline-flex">
-                      <a
-                        className="fw-5 header-delivery d-flex align-items-center"
-                        onClick={() => dispatch(updateStartSettings(false))}
-                      >
-                        <div className="pe-2">
-                          {delivery === "delivery" ? (
-                            <MdOutlineDeliveryDining size={22} />
-                          ) : (
-                            <IoStorefrontOutline size={22} />
-                          )}
-                        </div>
-                        <div>
-                          <div className="fs-09">
-                            {t(
-                              delivery === "delivery" ? "Доставка" : "Самовывоз"
-                            )}
-                          </div>
+            <Link draggable="false" to="/" className="hdr-logo">
+              <img
+                draggable="false"
+                src={logoSrc}
+                alt={options?.title ?? "YOOAPP"}
+                className="logo"
+              />
+            </Link>
 
-                          <div className="fs-07 fw-4 clamp-1">
-                            {delivery === "delivery"
-                              ? selectedAddress?.street && selectedAddress?.home
-                                ? `${selectedAddress.street} ${selectedAddress.home}`
-                                : selectedAddress?.full ?? t("Не указано")
-                              : selectedAffiliate?.options?.street &&
-                                selectedAffiliate?.options?.house
-                              ? `${selectedAffiliate.options.street} ${selectedAffiliate.options.house}`
-                              : selectedAffiliate?.full ?? t("Не указано")}
-                          </div>
-                        </div>
-                      </a>
-                    </li>
-                  )
-                )}
-                {!gps && city?.title && cities?.length > 1 && (
-                  <div className="no-city">
-                    <p className="mb-3">
-                      {t("Ваш город")} <b>{city.title}</b>?
-                    </p>
-                    <div className="d-flex align-items-center justify-content-center">
-                      <Link
-                        draggable="false"
-                        className="btn btn-sm btn-primary me-2"
-                        onClick={() => {
-                          dispatch(updateGps(true));
-                        }}
-                      >
-                        {t("Да")}
-                      </Link>
-                      <Link
-                        draggable="false"
-                        className="btn btn-sm btn-light"
-                        onClick={() => setShowCity(true)}
-                      >
-                        {t("Нет")}
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </ul>
-            </div>
-            <ul className="user-select text-menu d-none d-lg-flex">
-              {options?.menu && options?.menu?.length > 0 ? (
-                [...options.menu]
-                  .sort((a, b) => a.order - b.order)
-                  .map(
-                    (e, index) =>
-                      e?.status && (
-                        <li key={index}>
-                          <Link
-                            draggable="false"
-                            target={e?.link ? "_blank" : ""}
-                            to={e?.link ?? e.page}
-                            // className={e.type == "dark" ? "btn-primary" : ""}
-                            className="fw-6"
-                          >
-                            {t(e.title)}
-                          </Link>
-                        </li>
-                      )
-                  )
-              ) : (
-                <>
-                  <li>
-                    <Link draggable="false" to="/contact" className="fw-6">
-                      {t("Контакты")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link draggable="false" to="/promo" className="fw-6">
-                      {t("Акции")}
-                    </Link>
-                  </li>
-                </>
-              )}
-            </ul>
-            {selectedAffiliate &&
-              selectedAffiliate?.phone &&
-              selectedAffiliate?.phone[0] && (
-                <div>
-                  <a
-                    href={"tel:" + selectedAffiliate.phone[0]}
-                    className="phone"
-                  >
-                    <span className="fw-6">{selectedAffiliate.phone[0]}</span>
-                  </a>
-                  {mounted &&
-                  selectedAffiliate?.options?.work?.length > 0 &&
-                  selectedAffiliate.options.work[moment().weekday()]?.start &&
-                  selectedAffiliate.options.work[moment().weekday()]?.end ? (
-                    <div
-                      onMouseEnter={handleMouseEnter}
-                      onMouseLeave={handleMouseLeave}
+            <div className="hdr-receive">
+              {deliveryArray?.length > 0 && !options?.hideDeliverySelect && (
+                <div className="hdr-tabs" role="tablist">
+                  {deliveryArray.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={delivery === item.value}
+                      className={
+                        "hdr-tab" + (delivery === item.value ? " active" : "")
+                      }
+                      onClick={() => {
+                        dispatch(editDeliveryCheckout(item.value));
+                        setShowDelivery(true);
+                      }}
                     >
-                      <OverlayTrigger
-                        trigger={[]}
-                        show={showPopover}
-                        className="ms-2"
-                        key="bottom"
-                        placement="bottom"
-                        overlay={
-                          <Popover id="popover-positioned-bottom">
-                            <Popover.Header className="fs-09 fw-6 text-center">
-                              {t("Режим работы")}
-                            </Popover.Header>
-                            <Popover.Body>
-                              {selectedAffiliate.options.work?.length > 0 &&
-                                selectedAffiliate.options.work.map(
-                                  (e, index) => (
-                                    <p key={index}
-                                      className={
-                                        "d-flex mb-1" +
-                                        (index === weekday
-                                          ? " fw-6 text-main"
-                                          : "")
-                                      }
-                                    >
-                                      <b style={{ width: 25 }}>
-                                        {moment.weekdaysShort(index + 1)}:
-                                      </b>
-                                      {`${t("с")} ${e.start} ${t("до")} ${
-                                        e.end
-                                      }`}
-                                    </p>
-                                  )
-                                )}
-                            </Popover.Body>
-                          </Popover>
-                        }
-                      >
-                        <a className="d-none d-lg-block text-muted fs-08 text-center">
-                          {moment.weekdaysShort(moment().weekday() + 1)}:&nbsp;
-                          {t("с")}&nbsp;
-                          <b className="text-main">
-                            {selectedAffiliate.options.work[weekday].start}
-                          </b>
-                          &nbsp;
-                          {t("до")}&nbsp;
-                          <b className="text-main">
-                            {selectedAffiliate.options.work[weekday].end}
-                          </b>
-                        </a>
-                      </OverlayTrigger>
-                    </div>
-                  ) : null}
+                      {t(item.title)}
+                    </button>
+                  ))}
                 </div>
               )}
 
-            <ul className="icons-menu">
-              <li className="d-none d-lg-block">
-                <Link draggable="false" to="/search">
-                  <HiOutlineMagnifyingGlass size={25} />
+              <button
+                type="button"
+                className="hdr-address"
+                onClick={() => setShowDelivery(true)}
+              >
+                <IoLocationOutline className="hdr-address__icon" />
+                <span className="hdr-address__text">
+                  <b>{addressLabel}</b>
+                </span>
+                <IoChevronForwardOutline className="hdr-address__chevron" />
+              </button>
+            </div>
+
+            {hasApp && (
+              <button
+                type="button"
+                className="hdr-app"
+                onClick={() => setShowApp(true)}
+              >
+                <IoPhonePortraitOutline />
+                <span>
+                  {t("Скачай")}
+                  <br />
+                  {t("приложение")}
+                </span>
+              </button>
+            )}
+
+            <ul className="icons-menu hdr-icons">
+              <li>
+                <Link draggable="false" to="/search" aria-label={t("Поиск")}>
+                  <HiOutlineMagnifyingGlass size={22} />
                 </Link>
               </li>
-              <li className="d-none d-lg-block">
+              <li>
                 <Link
                   draggable="false"
                   to={
@@ -862,302 +748,77 @@ const Header = memo(() => {
                         : "/account"
                       : "/login"
                   }
+                  aria-label={t("Профиль")}
                 >
-                  {!options?.holiday &&
-                    (moment().format("MM") === "12" ||
-                      moment().format("MM") == "01" ||
-                      moment().format("MM") == "02") && (
-                      <img
-                        draggable="false"
-                        src="/imgs/cap.png"
-                        className="cap"
-                      />
-                    )}
-                  <HiOutlineUserCircle size={25} />
-                  {(notification?.message > 0 || notification?.order > 0) && (
-                    <span className="position-absolute top-100 start-100 translate-middle badge rounded-pill">
+                  <HiOutlineUserCircle size={22} />
+                  {notification?.message > 0 || notification?.order > 0 ? (
+                    <span className="hdr-badge">
                       {notification.message +
                         notification.order +
                         notification.notification}
                     </span>
-                  )}
+                  ) : null}
                 </Link>
               </li>
               {options?.cart && (
-                <li className="d-none d-lg-block">
+                <li>
                   <Link
                     draggable="false"
                     to="/cart"
+                    aria-label={t("Корзина")}
                     className="position-relative"
                   >
-                    <HiOutlineShoppingBag size={25} />
-                    {count > 0 && (
-                      <span className="position-absolute top-100 start-100 translate-middle badge rounded-pill">
-                        {count}
-                      </span>
-                    )}
+                    <HiOutlineShoppingBag size={22} />
+                    {count > 0 && <span className="hdr-badge">{count}</span>}
                   </Link>
                 </li>
               )}
-              {/* {isAuth && (
-                <li className="d-none d-lg-block">
-                  <Link to="/account/favorites" className="position-relative">
-                    <HiOutlineHeart size={25} />
-                    {favorite?.length > 0 && (
-                      <span className="position-absolute top-100 start-100 translate-middle badge rounded-pill">
-                        {favorite?.length}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              )} */}
-              <li className="d-lg-none">
-                <button
-                  draggable={false}
-                  type="button"
-                  onClick={() => setShowMenu(!showMenu)}
-                  className="btn-menu"
-                >
-                  {showMenu ? <IoCloseOutline /> : <MenuIcon />}
-                </button>
-              </li>
-              {/* <li>
-                <Select
-                  value="ru"
-                  data={[
-                    {
-                      value: "ru",
-                      title: "русский",
-                      image: ruFlag,
-                    },
-                    {
-                      value: "en",
-                      title: "english",
-                      image: engFlag,
-                    },
-                  ]}
-                />
-              </li> */}
             </ul>
-          </nav>
+          </div>
+
+          {!gps && city?.title && cities?.length > 1 && (
+            <div className="no-city">
+              <p className="mb-3">
+                {t("Ваш город")} <b>{city.title}</b>?
+              </p>
+              <div className="d-flex align-items-center justify-content-center">
+                <Link
+                  draggable="false"
+                  className="btn btn-sm btn-primary me-2"
+                  onClick={() => dispatch(updateGps(true))}
+                >
+                  {t("Да")}
+                </Link>
+                <Link
+                  draggable="false"
+                  className="btn btn-sm btn-light"
+                  onClick={() => setShowCity(true)}
+                >
+                  {t("Нет")}
+                </Link>
+              </div>
+            </div>
+          )}
         </Container>
       </header>
 
       <DeliveryBar />
 
-      <Offcanvas
-        className="offcanvas-menu"
+      <MenuDrawer
         show={showMenu}
-        onHide={() => setShowMenu(false)}
-        placement={"end"}
-      >
-        <div className="offcanvas-head">
-          <Link to="/" onClick={() => setShowMenu(false)}>
-            <img
-              draggable="false"
-              src={logoSrc}
-              alt={options?.title ?? "YOOAPP"}
-              className="logo"
-            />
-          </Link>
-          <button
-            type="button"
-            className="offcanvas-close"
-            onClick={() => setShowMenu(false)}
-            aria-label={t("Закрыть")}
-          >
-            <IoCloseOutline />
-          </button>
-        </div>
-        <Offcanvas.Body>
-          <Container className="h-100">
-            <nav>
-              <ul>
-                {selectedAffiliate &&
-                  selectedAffiliate?.phone &&
-                  selectedAffiliate?.phone[0] && (
-                    <>
-                      <li key={0}>
-                        <a
-                          draggable="false"
-                          href={"tel:" + selectedAffiliate.phone[0]}
-                          className="phone"
-                        >
-                          <span className="fw-6">
-                            {selectedAffiliate.phone[0]}
-                          </span>
-                        </a>
-                      </li>
-                      <li>
-                        <OverlayTrigger
-                          trigger={["click", "focus"]}
-                          rootClose
-                          className="ms-2"
-                          key="bottom"
-                          placement="auto"
-                          overlay={
-                            <Popover id="popover-positioned-bottom">
-                              <Popover.Header className="fs-09 fw-6 text-center">
-                                {t("Режим работы")}
-                              </Popover.Header>
-                              <Popover.Body>
-                                {selectedAffiliate.options.work?.length > 0 &&
-                                  selectedAffiliate.options.work.map(
-                                    (e, index) => (
-                                      <p key={index}
-                                        className={
-                                          "d-flex mb-1" +
-                                          (index === weekday
-                                            ? " fw-6 text-main"
-                                            : "")
-                                        }
-                                      >
-                                        <b style={{ width: 25 }}>
-                                          {moment.weekdaysShort(index + 1)}:
-                                        </b>
-                                        {`${t("с")} ${e.start} ${t("до")} ${
-                                          e.end
-                                        }`}
-                                      </p>
-                                    )
-                                  )}
-                              </Popover.Body>
-                            </Popover>
-                          }
-                        >
-                          <a
-                            draggable="false"
-                            className="d-flex text-muted fw-4 fs-08"
-                          >
-                            {moment.weekdaysShort(moment().weekday() + 1)}
-                            :&nbsp;
-                            {t("с")}&nbsp;
-                            <b className="text-main">
-                              {selectedAffiliate.options.work[weekday].start}
-                            </b>
-                            &nbsp;{t("до")}&nbsp;
-                            <b className="text-main">
-                              {selectedAffiliate.options.work[weekday].end}
-                            </b>
-                          </a>
-                        </OverlayTrigger>
-                      </li>
-                    </>
-                  )}
-                {options?.menu && options?.menu?.length > 0 ? (
-                  options.menu.map(
-                    (e, index) =>
-                      e?.status && (
-                        <li key={index}>
-                          <Link
-                            draggable="false"
-                            to={e?.link ?? e.page}
-                            onClick={() => setShowMenu(false)}
-                          >
-                            {t(e.title)}
-                          </Link>
-                        </li>
-                      )
-                  )
-                ) : (
-                  <>
-                    <li>
-                      <Link draggable="false" to="/contact">
-                        {t("Контакты")}
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        draggable="false"
-                        to="/contact"
-                        onClick={() => setShowMenu(false)}
-                      >
-                        {t("Оплата и доставка")}
-                      </Link>
-                    </li>
-                  </>
-                )}
-                <li>
-                  <Link
-                    draggable="false"
-                    to="/documents"
-                    onClick={() => setShowMenu(false)}
-                  >
-                    {t("Правовая информация")}
-                  </Link>
-                </li>
-              </ul>
-            </nav>
-            {options?.app?.name && (
-              <div>
-                <p className="mt-4 justify-content-center d-flex">
-                  {t("Заказывайте через приложение")}
-                </p>
-                <ul className="list-unstyled d-flex justify-content-center align-items-center gap-3 mt-2">
-                  {options.app?.accountApple && options.app?.titleIos && (
-                    <li>
-                      <a
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        href={
-                          "https://apps.apple.com/ru/app/" +
-                          (options.app?.titleIos?.length > 0
-                            ? options.app.titleIos
-                            : options.app?.nameIos?.length > 0
-                            ? options.app.nameIos
-                            : options.app.name) +
-                          (options.app?.accountApple
-                            ? "/id" + options.app.accountApple
-                            : "")
-                        }
-                      >
-                        <img
-                          draggable="false"
-                          src={AppStore}
-                          alt="App Store"
-                          height="40"
-                        />
-                      </a>
-                    </li>
-                  )}
-                  <li>
-                    <a
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      href={
-                        "https://play.google.com/store/apps/details?id=" +
-                        (options.app?.nameAndroid?.length > 0
-                          ? options.app.nameAndroid
-                          : options.app.name)
-                      }
-                    >
-                      <img
-                        draggable="false"
-                        src={GooglePlay}
-                        alt="Google Play"
-                        height="40"
-                      />
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            )}
+        onClose={() => setShowMenu(false)}
+        onOpenCity={() => setShowCity(true)}
+        onOpenApp={() => setShowApp(true)}
+        logoSrc={logoSrc}
+      />
 
-            {!options?.branding && (
-              <div className="justify-content-center mt-4 d-flex">
-                <a href="https://yooapp.ru" target="_blank">
-                  <div>
-                    <span className="text-muted  me-1">
-                      {t("Разработано на платформе")}
-                    </span>
-                    <b>yooapp</b>
-                  </div>
-                </a>
-              </div>
-            )}
-          </Container>
-        </Offcanvas.Body>
-      </Offcanvas>
+      <DeliveryModal
+        show={showDelivery}
+        onClose={() => setShowDelivery(false)}
+        initialTab={delivery}
+      />
+
+      <AppModal show={showApp} onClose={() => setShowApp(false)} />
 
       {!startSettings && options?.startSettings && (
         <Modal
@@ -1283,7 +944,7 @@ const Header = memo(() => {
                                 e?.region?.toLowerCase() ===
                                   city?.region?.toLowerCase() ||
                                 e?.area?.toLowerCase() ===
-                                  city?.area?.toLowerCase()
+                                  city?.area?.toLowerCase(),
                             )
                             .map((e) => (
                               <a
@@ -1330,7 +991,7 @@ const Header = memo(() => {
                                 e?.region?.toLowerCase() !==
                                   city?.region?.toLowerCase() &&
                                 e?.area?.toLowerCase() !==
-                                  city?.area?.toLowerCase()
+                                  city?.area?.toLowerCase(),
                             )
                             .map((e) => (
                               <a
@@ -1407,7 +1068,7 @@ const Header = memo(() => {
                                         >
                                           {item.value}
                                         </Dropdown.Item>
-                                      )
+                                      ),
                                   )}
                                 </Dropdown.Menu>
                               )}
@@ -1512,7 +1173,7 @@ const Header = memo(() => {
                               label={t("Комментарий")}
                               name="comment"
                               placeholder={t(
-                                "Введите комментарий (Необязательно)"
+                                "Введите комментарий (Необязательно)",
                               )}
                               errors={errors}
                               register={register}
@@ -1644,7 +1305,7 @@ const Header = memo(() => {
                               }
                               acc[firstLetter].push(city);
                               return acc;
-                            }, {})
+                            }, {}),
                         ).map(([letter, cities]) => (
                           <div key={letter} className="cities-box">
                             <b className="d-block cities-box-letter text-main">
@@ -1693,7 +1354,7 @@ const Header = memo(() => {
                                   }
                                   acc[firstLetter].push(city);
                                   return acc;
-                                }, {})
+                                }, {}),
                             ).map(([letter, cities]) => (
                               <div key={letter} className="cities-box">
                                 <b className="d-block cities-box-letter text-main">
@@ -1795,7 +1456,7 @@ const Header = memo(() => {
                                 e?.options?.work[moment().weekday()].end ? (
                                 isWork(
                                   e?.options?.work[moment().weekday()].start,
-                                  e?.options?.work[moment().weekday()].end
+                                  e?.options?.work[moment().weekday()].end,
                                 ) ? (
                                   <span className="text-muted">
                                     {t("Работает c")}{" "}

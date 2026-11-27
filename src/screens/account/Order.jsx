@@ -67,8 +67,8 @@ const Order = () => {
   }
 
   return (
-    <section>
-      <div className="d-flex align-items-center mb-4">
+    <section className="sec-order">
+      <div className="account-page-head">
         <Link to="/account/orders" className="link-return">
           <HiOutlineArrowLeftCircle />
           <span>{t("Назад")}</span>
@@ -90,7 +90,7 @@ const Order = () => {
           </ul>
         </Col>
         <Col lg={4}>
-          <div className="box p-2">
+          <div className="order-summary">
             <div className="p-2 p-xl-3">
               <p className="mb-3">
                 <Status {...order.item} />

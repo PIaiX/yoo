@@ -26,7 +26,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd([{ name: "Главная", url: "/" }])} />
+      <JsonLd data={await breadcrumbJsonLd([{ name: "Главная", url: "/" }])} />
       <Home initial={catalog ? { catalog } : null} heading={heading} />
     </>
   );

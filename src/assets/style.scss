@@ -909,7 +909,7 @@ button {
     &.active,
     &:not(.btn-check) + .btn:active {
       color: #fff;
-      background-color: darken($color: $red, $amount: 5%);
+
     }
   }
   &-secondary {
@@ -1009,8 +1009,7 @@ button {
     &:active,
     &.active {
       color: #fff;
-      background-color: darken($color: $green, $amount: 10%);
-      border: 1px solid darken($color: $green, $amount: 10%);
+
     }
   }
 
@@ -2300,11 +2299,11 @@ main {
   }
 }
 .modal {
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
   background-color: rgb(0 0 0 / 10%);
 }
 .story-modal {
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
   background-color: rgb(0 0 0 / 10%);
   .modal {
     &-dialog {
@@ -4031,207 +4030,7 @@ ACCOUNT
     }
   }
 
-  .order-card {
-    display: grid;
-    grid-template-columns: 70px 150px 120px auto 100px 150px;
-    grid-template-rows: repeat(2, 1fr);
-    grid-template-areas:
-      "num time status delivery price btn"
-      "num time status address price btn";
-    gap: 0em 1em;
-    font-size: 0.9em;
-    @media (max-width: $bp-xxl) {
-      grid-template-columns: 50px 140px 110px auto 70px 140px;
-    }
-    @media (max-width: $bp-xl) {
-      grid-template-columns: 40px 115px 100px auto 60px 120px;
-      gap: 0em 0.5em;
-    }
-    @media (max-width: $bp-lg) {
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: auto;
-      gap: 0em;
-      grid-template-areas:
-        "num time"
-        "delivery status"
-        "address address"
-        "price price"
-        "btn btn";
-      @include lightShadow();
-      border-radius: $radius;
-      font-size: 1.1em;
-      padding: 0.5em 0;
-    }
-    @media (max-width: $bp-md) {
-      font-size: 0.9em;
-    }
-    @media (max-width: $bp-sm) {
-      font-size: 1em;
-    }
-    &.top {
-      padding: 1em;
-      background-color: var(--bg-btn);
-      grid-template-rows: 1fr;
-      grid-template-areas: "num time status delivery price btn";
-      color: $dark;
-      font-weight: 600;
-      border-radius: $radius $radius 0px 0px;
-    }
-    &-num {
-      grid-area: num;
-      @include flex(row, flex-start, center, nowrap);
-      @media (max-width: $bp-lg) {
-        padding: 0.5em 0em 0.5em 1em;
-      }
-    }
-    &-time {
-      grid-area: time;
-      @include flex(row, flex-start, center, nowrap);
-      @media (max-width: $bp-lg) {
-        color: $dark;
-        justify-content: flex-end;
-        padding: 0.5em 1em 0.5em 0;
-      }
-    }
-    &-status {
-      grid-area: status;
-      @include flex(row, flex-start, center, nowrap);
-      @media (max-width: $bp-lg) {
-        padding: 0.25em 1em;
-        justify-content: flex-end;
-      }
-    }
-    &-delivery {
-      grid-area: delivery;
-      @include flex(row, flex-start, center, nowrap);
-      @media (max-width: $bp-lg) {
-        color: var(--main-color-text);
-        padding: 0.25em 1em;
-      }
-    }
-    address {
-      grid-area: address;
-      @include flex(row, flex-start, center, nowrap);
-      @media (max-width: $bp-lg) {
-        padding: 0.5em 1em 0.75em;
-        border-bottom: 1px solid var(--bg-btn);
-      }
-    }
-    &-price {
-      grid-area: price;
-      @include flex(row, flex-start, center, nowrap);
-      @media (max-width: $bp-lg) {
-        padding: 0.5em 1em;
-        font-weight: 600;
-        @include flex(column, flex-start, stretch, nowrap);
-      }
-    }
-    &-btn {
-      grid-area: btn;
-      @include flex(row, flex-end, center, nowrap);
-      @media (max-width: $bp-lg) {
-        padding: 0.5em 1em;
-        border-top: 1px solid var(--bg-btn);
-      }
-      a {
-        color: var(--main-color);
-        @include flex();
-        svg {
-          font-size: 1.5em;
-          background-color: var(--main-color-outline);
-          border-radius: 50%;
-          margin-left: 0.25em;
-          padding: 0.15em;
-        }
-      }
-    }
-    &-slider {
-      width: 100%;
-      .swiper-slide {
-        width: fit-content;
-      }
-      img {
-        --w: 50px;
-        @include roundedImg($w: var(--w), $rad: $radius, $fit: contain);
-      }
-    }
-  }
-  .order-list {
-    @include list();
-    & > li {
-      border-bottom: 1px solid var(--bg-btn);
-      padding: 1.25em 0.5em;
-      margin-bottom: 0.5em;
-    }
-  }
-  .order-item {
-    display: grid;
-    // grid-template-columns: var(--w) auto 110px 50px;
-    grid-template-rows: auto;
-    grid-template-areas:
-      "img data quantity price"
-      "img info quantity price"
-      "img show . ."
-      ". extra . .";
-    // gap: 0.5em 1em;
-    @media (max-width: $bp-xxl) {
-      // grid-template-columns: var(--w) auto 50px 50px;
-      // gap: 0.5em 0.75em;
-    }
-    @media (max-width: $bp-sm) {
-      // gap: 0.25em 0.5em;
-      grid-template-areas:
-        "img data data data"
-        "img info price quantity"
-        "img show show show"
-        "extra extra extra extra";
-    }
-    img {
-      @include roundedImg($w: var(--w), $rad: $radius * 0.5, $fit: contain);
-      grid-area: img;
-    }
-    .text {
-      .consist {
-        color: $dark;
-        @include clamp(2, 1.2em, true);
-        @media (max-width: $bp-md) {
-          display: none;
-        }
-      }
-    }
-    .info {
-      grid-area: info;
-      color: $dark;
-      @include flex(row, flex-start, center, nowrap);
-      @include list();
-      li {
-        &:not(:first-child) {
-          margin-left: 1em;
-        }
-      }
-    }
-    .show {
-      grid-area: show;
-      @media (max-width: $bp-md) {
-        color: var(--main-color);
-        font-weight: 300;
-      }
-    }
-    .extra {
-      grid-area: extra;
-      color: $dark;
-    }
-    .price {
-      grid-area: price;
-      font-size: 1.2em;
-      font-weight: 600;
-      @media (max-width: $bp-sm) {
-        @include flex();
-        font-size: 1em;
-        font-weight: 400;
-      }
-    }
-  }
+
   .addresses {
     &-list {
       border-radius: $radius;

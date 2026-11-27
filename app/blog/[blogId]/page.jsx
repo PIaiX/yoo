@@ -8,14 +8,15 @@ import { pageMetadata } from "@/lib/server/page-meta";
 import { getSiteContext } from "@/lib/server/site";
 
 export async function generateMetadata({ params }) {
-  const blog = await getBlogById(params.blogId);
+  const { blogId } = await params;
+  const blog = await getBlogById(blogId);
 
   if (blog === NOT_FOUND) {
     return { title: "Новость не найдена", robots: { index: false } };
   }
 
   return pageMetadata("blog", {
-    path: `/blog/${params.blogId}`,
+    path: `/blog/${blogId}`,
     entity: blog
       ? {
           title: blog.title,
@@ -29,29 +30,30 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function BlogPage({ params }) {
+  const { blogId } = await params;
   const [context, blog] = await Promise.all([
     getSiteContext(),
-    getBlogById(params.blogId),
+    getBlogById(blogId),
   ]);
 
   if (blog === NOT_FOUND) notFound();
 
+  const jsonLd = await Promise.all([
+    breadcrumbJsonLd([
+      { name: "Главная", url: "/" },
+      { name: "Новости", url: "/blogs" },
+      { name: blog?.title ?? "Новость", url: `/blog/${blogId}` },
+    ]),
+    articleJsonLd({
+      blog,
+      options: context.options,
+      affiliate: context.affiliate,
+    }),
+  ]);
+
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbJsonLd([
-            { name: "Главная", url: "/" },
-            { name: "Новости", url: "/blogs" },
-            { name: blog?.title ?? "Новость", url: `/blog/${params.blogId}` },
-          ]),
-          articleJsonLd({
-            blog,
-            options: context.options,
-            affiliate: context.affiliate,
-          }),
-        ]}
-      />
+      <JsonLd data={jsonLd} />
       <Blog initial={blog ? { blog } : null} />
     </>
   );

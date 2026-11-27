@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const API_BASE_URL = process.env.API_BASE_URL || "https://api.yooapp.ru";
-// Домен проекта по умолчанию: нужен на localhost и как fallback в проде.
 const PROJECT_NAME = process.env.PROJECT_NAME || process.env.NEXT_PUBLIC_PROJECT_NAME || "";
 const FILE_BASE_URL = process.env.FILE_BASE_URL || `${API_BASE_URL}/file`;
 
@@ -13,12 +12,13 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
-  // Проект переносится 1:1 из CRA: правило eslint в CRA-стиле не настроено,
-  // поэтому линт не должен валить production-сборку.
+  // ✅ Включаем standalone-сборку — она создаёт .next/standalone/server.js
+  // и включает только реально используемые node_modules.
+  output: "standalone",
+
   eslint: { ignoreDuringBuilds: true },
 
   images: {
-    // Файлы отдаёт бэкенд: <FILE_BASE_URL>/<type>/<size>/<media>
     remotePatterns: [
       { protocol: "https", hostname: "api.yooapp.ru", pathname: "/file/**" },
       { protocol: "https", hostname: "**.yooapp.ru" },
@@ -36,29 +36,25 @@ const nextConfig = {
   },
 
   webpack(config) {
-    // Сохраняем исходный код 1:1: react-router-dom в компонентах заменяется
-    // на совместимый адаптер поверх next/link + next/navigation.
     config.resolve.alias = {
       ...config.resolve.alias,
       "react-router-dom$": path.resolve(__dirname, "src/compat/react-router-dom.jsx"),
       "react-helmet$": path.resolve(__dirname, "src/compat/react-helmet.jsx"),
       "react-lazy-load-image-component$": path.resolve(__dirname, "src/compat/lazy-image.jsx"),
+      // Next подставляет react-dom из React 19 (без findDOMNode) — возвращаем shim
+      "react-dom$": path.resolve(__dirname, "src/compat/react-dom.js"),
     };
     return config;
   },
 
   async rewrites() {
     return [
-      // Изображения и файлы бэкенда проксируются через тот же хост,
-      // как это было в SPA (FILE_URL = https://<host>/file).
       { source: "/file/:path*", destination: `${FILE_BASE_URL}/:path*` },
     ];
   },
 
   async redirects() {
     return [
-      // Легаси-ссылки из конфигов бэкенда (блоки services/projects ссылались
-      // на несуществующие в SPA разделы) — чтобы не отдавать 404.
       { source: "/services", destination: "/categories", permanent: false },
       { source: "/projects", destination: "/", permanent: false },
       { source: "/services/:id", destination: "/categories", permanent: false },

@@ -14,7 +14,7 @@ export default async function CategoriesPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([
+        data={await breadcrumbJsonLd([
           { name: "Главная", url: "/" },
           { name: "Каталог", url: "/categories" },
         ])}

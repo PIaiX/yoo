@@ -26,7 +26,7 @@ export default async function PromoPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([
+        data={await breadcrumbJsonLd([
           { name: "Главная", url: "/" },
           { name: "Акции", url: "/promo" },
         ])}

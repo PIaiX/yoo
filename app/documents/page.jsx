@@ -29,7 +29,7 @@ export default async function DocumentsPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([
+        data={await breadcrumbJsonLd([
           { name: "Главная", url: "/" },
           { name: "Правовая информация", url: "/documents" },
         ])}

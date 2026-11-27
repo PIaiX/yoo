@@ -28,7 +28,7 @@ const sortMain = (items = []) =>
  * конфиг редко, а вебхук /api/revalidate сбрасывает его мгновенно.
  */
 export const getSiteConfig = cache(async () => {
-  const candidates = getRequestProjectCandidates();
+  const candidates = await getRequestProjectCandidates();
 
   if (candidates.length === 0) {
     // Нет ни домена, ни env — рендерим дефолты. На этапе сборки запроса нет,
@@ -64,7 +64,7 @@ export const getSiteConfig = cache(async () => {
 export const getProjectName = async () => {
   const config = await getSiteConfig();
   if (config?.projectName) return config.projectName;
-  const candidates = getRequestProjectCandidates();
+  const candidates = await getRequestProjectCandidates();
   return candidates[0] ?? null;
 };
 
@@ -92,8 +92,8 @@ export const normalizeStatuses = (statuses = []) => {
  * Без cookie — первый город из конфига: SSR всегда детерминирован,
  * поэтому страницы можно кэшировать per-city.
  */
-export function resolveCity(cities) {
-  const cookieStore = cookies();
+export async function resolveCity(cities) {
+  const cookieStore = await cookies();
   const cityCookie = cookieStore.get(CITY_COOKIE)?.value;
   const affiliateCookie = cookieStore.get(AFFILIATE_COOKIE)?.value;
 
@@ -121,7 +121,7 @@ export async function getSiteContext() {
   const config = await getSiteConfig();
   const options = config?.options ?? settingsInitialState.options;
   const cities = normalizeCities(config?.cities ?? []);
-  const { city, affiliates, affiliate } = resolveCity(cities);
+  const { city, affiliates, affiliate } = await resolveCity(cities);
 
   return {
     projectName: config?.projectName ?? null,

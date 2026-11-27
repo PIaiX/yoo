@@ -7,14 +7,15 @@ import { getSaleById, NOT_FOUND } from "@/lib/server/content";
 import { pageMetadata } from "@/lib/server/page-meta";
 
 export async function generateMetadata({ params }) {
-  const sale = await getSaleById(params.saleId);
+  const { saleId } = await params;
+  const sale = await getSaleById(saleId);
 
   if (sale === NOT_FOUND) {
     return { title: "Акция не найдена", robots: { index: false } };
   }
 
   return pageMetadata("sale", {
-    path: `/promo/${params.saleId}`,
+    path: `/promo/${saleId}`,
     entity: sale
       ? {
           title: sale.title,
@@ -28,21 +29,22 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function SalePage({ params }) {
-  const sale = await getSaleById(params.saleId);
+  const { saleId } = await params;
+  const sale = await getSaleById(saleId);
   if (sale === NOT_FOUND) notFound();
+
+  const jsonLd = await Promise.all([
+    breadcrumbJsonLd([
+      { name: "Главная", url: "/" },
+      { name: "Акции", url: "/promo" },
+      { name: sale?.title ?? "Акция", url: `/promo/${saleId}` },
+    ]),
+    offerJsonLd({ sale }),
+  ]);
 
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbJsonLd([
-            { name: "Главная", url: "/" },
-            { name: "Акции", url: "/promo" },
-            { name: sale?.title ?? "Акция", url: `/promo/${params.saleId}` },
-          ]),
-          offerJsonLd({ sale }),
-        ]}
-      />
+      <JsonLd data={jsonLd} />
       <OfferPage initial={sale ? { sale } : null} />
     </>
   );
