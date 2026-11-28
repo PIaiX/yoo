@@ -29,6 +29,13 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
 
+  // CSS шаблонов читается с диска в рантайме (/api/template-style/<id>),
+  // поэтому в standalone-сборку их нужно включить явно.
+  outputFileTracingIncludes: {
+    "/api/template-style/[templateId]": ["./src/templates/**/*.css"],
+    "/api/template-style/*": ["./src/templates/**/*.css"],
+  },
+
   env: {
     API_BASE_URL,
     FILE_BASE_URL,

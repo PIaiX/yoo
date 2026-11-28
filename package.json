@@ -7,6 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "mock": "node tools/mock-server.mjs",
+    "templates:maps": "node --no-warnings tools/generate-template-maps.mjs",
+    "check:templates": "node --no-warnings tools/generate-template-maps.mjs --check && node --no-warnings tools/check-templates.mjs",
+    "predev": "node --no-warnings tools/generate-template-maps.mjs",
+    "prebuild": "node --no-warnings tools/generate-template-maps.mjs && node --no-warnings tools/check-templates.mjs",
     "postbuild": "node tools/postbuild.mjs"
   },
   "dependencies": {

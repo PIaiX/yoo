@@ -99,32 +99,107 @@ PROJECT_NAME=dreamsushi.ru NEXT_PUBLIC_PROJECT_NAME=dreamsushi.ru npm run dev
 
 | Слой | Эндпоинт | Что содержит | Где используется |
 | --- | --- | --- | --- |
-| Конфиг тенанта | `GET /catalog/options` | `options` (тема, лого, меню, `seo.*`, `info`, `app`, флаги доставки), `token`, `cities`, `zones`, `statuses` | `src/lib/server/site.js` → layout, шапка, подвал, метаданные |
-| Конфиг страницы | `GET /catalog/home?affiliateId&multiBrand&type=site` | `widgets[]` (блоки главной: `hello`, `banners`, `menu`, `popular`, `sales`, `blogs`, `text`, `stories`, `about`, `services`, `projects`, `categories`) и `categories[]` | `app/page.jsx` → `src/components/Widgets.jsx` |
+| Конфиг тенанта | `GET /catalog/options` | `options` (тема, лого, меню, `seo.*`, `info`, `app`, флаги доставки, **`template`**), `token`, `cities`, `zones`, `statuses` | `src/lib/server/site.js` → layout, шапка, подвал, метаданные |
+| Конфиг страницы | `GET /catalog/home?affiliateId&multiBrand&type=site` | `widgets[]` (блоки главной: `hello`, `banners`, `menu`, `popular`, `sales`, `blogs`, `text`, `stories`, `about`, `services`, `projects`, `categories`) и `categories[]` | `app/page.jsx` → активный шаблон |
 
-Реестр блоков сохранён 1:1: switch по `value` в
-`src/components/Widgets.jsx` (для главной) и компоненты предметных страниц.
+Данные одинаковы для всех шаблонов: шаблон отвечает только за отображение.
+
+## Шаблоны клиентов
+
+Каждый клиент с уникальным дизайном — отдельная папка `src/templates/<id>`.
+Активация — поле `options.template` в конфиге тенанта, **без деплоя** кода.
+Нет поля/неизвестный id/ошибка модуля → безопасный `default` + лог.
+
+| Шаблон | Что это | Файлы |
+| --- | --- | --- |
+| `default` | текущий дизайн, обратная совместимость | `src/templates/default` |
+| `itle` | первый клиент с полностью независимым дизайном (ИТЛЕ — стейк-кафе) | `src/templates/itle` |
+| `demo-theme` | пример «только тема», без JS-компонентов | `src/templates/demo-theme` |
+| `demo-override` | пример partial override: `extends: "default"` + один свой виджет | `src/templates/demo-override` |
+
+Что уже работает:
+
+- серверный резолв по домену в корневом layout (`src/lib/server/template.js`),
+  шаблон и тема попадают в первый HTML (`<html data-template="…">`);
+- ленивый реестр (`src/lib/templates/registry.js`): клиент грузит только свой
+  шаблон, реестр в клиентский бандл не попадает;
+- CSS шаблона — отдельный файл `/api/template-style/<id>` в `<head>` только
+  активному тенанту (общий `layout.css` не раздувается);
+- fallback с наблюдаемостью: `GET /api/template-health`, структурированные
+  логи `[template] {…}`;
+- изоляция: CI-скрипт `npm run check:templates` (кросс-импорты, скоуп CSS,
+  манифесты, регистрация), запускается в `prebuild`.
+
+```bash
+# активация: в конфиге тенанта options.template = "itle"
+# затем сбросить кэш конфига:
+curl -X POST "https://site/api/revalidate?secret=$SECRET&tags=options"
+
+# диагностика
+curl -H "X-Forwarded-Host: itle.ru" https://site/api/template-health
+```
+
+Превью локально:
+
+```powershell
+# терминал 1: мок-бэкенд (default + itle.ru)
+node tools/mock-server.mjs
+
+# терминал 2
+$env:API_BASE_URL="http://127.0.0.1:4010"
+$env:FILE_BASE_URL="http://127.0.0.1:4010/file"
+$env:PROJECT_NAME="itle.ru"
+npm run dev
+```
+
+Подмена шаблона/тенанта без правки конфига:
+
+```
+http://localhost:3000/?__template=itle
+http://localhost:3000/?__template=demo-override
+http://localhost:3000/?__tenant=dreamsushi.ru
+http://localhost:3000/?__template=reset
+```
+
+В продакшене оба переключателя выключены (`ALLOW_TEMPLATE_OVERRIDE=true` —
+только осознанно).
+
+Подробно: [docs/templates/README.md](docs/templates/README.md)
+(архитектура, контракт, trade-off по стилям, раскатка, эксплуатация) и
+[docs/templates/AUTHORING.md](docs/templates/AUTHORING.md) (как добавить шаблон).
 
 ## Структура
 
 ```
 app/                            # маршруты App Router (Server Components)
-  layout.jsx                    # <html>, шрифты, стили, Providers, SiteFrame, JSON-LD
+  layout.jsx                    # <html data-template>, тема, CSS шаблона, Providers, JSON-LD
   providers.jsx                 # Redux Provider + persistor + i18n ('use client')
-  page.jsx                      # главная: конфиг блоков с сервера
+  page.jsx                      # главная: конфиг блоков + активный шаблон
   category/[categoryId]/…       # и остальные публичные страницы
   account/(shell|plain)/…       # личный кабинет (route groups)
   sitemap.js, robots.js, manifest.js
   api/revalidate/route.js       # вебхук ревалидации по тегам
+  api/template-style/[id]/      # CSS только активного шаблона
+  api/template-health/          # диагностика шаблона по домену
 src/
-  lib/server/{api,site,content,page-meta}.js   # серверная загрузка конфига + Zod
-  lib/{seo,jsonld,schemas}.js                  # метаданные, schema.org, схемы
-  components/app/                              # SiteFrame, AppBootstrap, AccountShell, AuthGuard
+  templates/                    # шаблоны клиентов (папка = клиент)
+    shared/                     # общий HomeScreen, WidgetList, карта виджетов
+    default/                    # текущий дизайн (fallback)
+    itle/                       # первый полностью кастомный клиент
+    demo-theme/, demo-override/ # примеры двух дешёвых уровней
+  lib/templates/                # движок: contract, selection, schema, registry, load, telemetry
+  lib/server/{api,site,content,page-meta,template}.js  # серверная загрузка + выбор шаблона
+  lib/{seo,jsonld,schemas,theme}.js                   # метаданные, schema.org, тема
+  components/app/                              # AppBootstrap, SiteFrame, GlobalEffects, …
   components/seo/JsonLd.jsx
   screens/                                     # экраны, перенесённые из src/pages (иначе Next
                                                # принял бы каталог за Pages Router)
   components/, helpers/, hooks/, services/, store/, config/, assets/
   compat/react-router-dom.jsx                  # адаптер Link/useParams поверх next/*
+tools/
+  check-templates.mjs                          # CI: изоляция шаблонов и CSS
+  mock-server.mjs                              # локальный бэкенд (default + itle.ru)
+docs/templates/                                # архитектура и AUTHORING
 ```
 
 `next.config.mjs` подменяет пакет `react-router-dom` на адаптер, поэтому
@@ -171,6 +246,20 @@ src/
   современный подвал с блоками «бренд / навигация / информация / приложение»
   и мобильный нижний док на 5 разделов. Док рендерится на верхнем уровне
   оболочки (`SiteFrame`) — внутри подвала его перекрывал stacking context.
+  `SiteFrame` теперь является `Layout` default-шаблона; глобальные эффекты
+  (метрика, cookie, сезонные украшения) вынесены в `GlobalEffects`.
+- **CSS шаблонов не импортируется в JS.** Next собирает все глобальные
+  CSS-импорты в один `layout.css`; при 50 клиентах это означало бы загрузку
+  стилей всех тенантов. Поэтому `manifest.styles` отдаётся отдельным роутом
+  `/api/template-style/<id>`, а в `<head>` попадает только активный файл.
+- **Код шаблонов тоже изолирован.** Сервер читает только `manifest.mjs`,
+  компоненты грузятся клиентскими lazy-картами
+  (`components/app/template-maps.generated.js`, генерируются из реестра).
+  В production для ИТЛЕ браузер запрашивает только `tpl-itle.*.js`, а не
+  общий чанк со всеми шаблонами.
+- **Уведомления изолированы** (`NotificationBoundary`): старая
+  `react-notifications` использует удалённый в React 19 `findDOMNode`;
+  граница отключает только уведомления, не ломая добавление в корзину.
 - **Первая загрузка без «двойного рендера»**: `persist/REHYDRATE` не перетирает
   серверный конфиг (`options`, `token` в `settingsSlice`; города/филиалы/зоны
   в `affiliateSlice`), на монтировании нет лишнего `dispatch(updateOptions)`,
@@ -209,6 +298,8 @@ src/
 
 ## Хедер и подвал
 
+Относится к default-шаблону; клиентские шаблоны могут иметь собственный каркас.
+
 - Слева бургер-меню (`components/header/MenuDrawer.jsx`): ссылки из конфига,
   телефон, режим работы, блок приложения.
 - Справа от логотипа — табы «Доставка/Самовывоз» и адрес с временем ожидания;
@@ -217,14 +308,19 @@ src/
 - Подвал (`Footer.jsx`): стеклянная панель, ссылки только из конфига и рабочих
   разделов (без дублей), бейджи маркетов — просто изображения, соцсети — только
   если пришли в `options.info.*` с `status: true`.
-- Мобильный док (`MobileDock.jsx`): Главная · Поиск · Корзина · Профиль.
+- У ИТЛЕ (`src/templates/itle/ItleHeader.jsx`, `ItleFooter.jsx`) собственные
+  шапка и подвал с бронированием, контактами и мобильным меню.
 
 ## Проверка
 
 ```bash
-npm run build     # сборка и проверка типов
+npm run check:templates   # изоляция шаблонов, CSS-скоуп, манифесты
+npm run templates:maps    # пересобрать клиентские lazy-карты (обычно автоматом)
+npm run build             # prebuild + сборка
 npm start
 curl -s localhost:3000/ | grep -o '<h1[^>]*>[^<]*'   # контент в SSR
+curl -s localhost:3000/ | grep -o 'data-template="[^"]*"'
+curl -s localhost:3000/api/template-health
 curl -sI localhost:3000/category/999                 # 404
 curl -s localhost:3000/sitemap.xml
 curl -s localhost:3000/robots.txt
@@ -232,3 +328,6 @@ curl -s localhost:3000/robots.txt
 
 Локальный мок бэкенда для сквозной проверки: `node tools/mock-server.mjs`
 (порт 4010), затем `API_BASE_URL=http://127.0.0.1:4010 npm run dev`.
+Мок отдаёт `itle.ru` с `options.template = "itle"`, реальным меню, ценами,
+событиями и фото с действующего `itle.pro`; на `/file/*` мок подставляет
+файлы из `public/itle/photos`, поэтому демо выглядит как дизайн.

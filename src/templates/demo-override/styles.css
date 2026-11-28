@@ -1,0 +1,100 @@
+/* Partial override: стили только для своего hero. */
+
+:root[data-template="demo-override"] {
+  --demo-override-ink: #10241c;
+  --demo-override-accent: #0f6b4f;
+}
+
+:root[data-template="demo-override"] .demo-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: center;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 96px) clamp(20px, 4vw, 40px) clamp(24px, 4vw, 48px);
+}
+
+:root[data-template="demo-override"] .demo-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 107, 79, 0.1);
+  color: var(--demo-override-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-template="demo-override"] .demo-hero h1 {
+  margin: 18px 0 14px;
+  font-size: clamp(38px, 5.4vw, 72px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--demo-override-ink);
+}
+
+:root[data-template="demo-override"] .demo-hero p {
+  max-width: 46ch;
+  color: rgba(16, 36, 28, 0.68);
+  font-size: clamp(15px, 1.4vw, 18px);
+  line-height: 1.6;
+}
+
+:root[data-template="demo-override"] .demo-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+:root[data-template="demo-override"] .demo-hero__link {
+  color: var(--demo-override-accent);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+
+:root[data-template="demo-override"] .demo-hero__media {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: #e7efe9;
+}
+
+:root[data-template="demo-override"] .demo-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-template="demo-override"] .demo-hero__stamp {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--demo-override-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 860px) {
+  :root[data-template="demo-override"] .demo-hero {
+    grid-template-columns: 1fr;
+    padding-top: 32px;
+  }
+
+  :root[data-template="demo-override"] .demo-hero__media {
+    aspect-ratio: 16 / 11;
+  }
+}

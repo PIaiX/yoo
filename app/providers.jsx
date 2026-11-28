@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Provider } from "react-redux";
 import { NotificationContainer } from "react-notifications";
 import { makeStore, setActiveStore } from "@/store";
+import NotificationBoundary from "@/components/app/NotificationBoundary";
 import "@/helpers/moment-setup";
 import "@/helpers/i18n";
 
@@ -23,7 +24,9 @@ export default function Providers({ initialState, children }) {
   return (
     <Provider store={storeRef.current}>
       {children}
-      <NotificationContainer />
+      <NotificationBoundary>
+        <NotificationContainer />
+      </NotificationBoundary>
     </Provider>
   );
 }

@@ -1,7 +1,6 @@
-import React, { memo, Suspense, useCallback, useState } from "react";
+import React, { memo, useCallback, useState } from "react";
 import { useEffect } from "react";
-import { Col, Container, Modal, Row } from "react-bootstrap";
-import { useTranslation } from "react-i18next";
+import { Col, Container, Row } from "react-bootstrap";
 import { HiOutlineArrowUturnDown } from "react-icons/hi2";
 import { useSelector } from "react-redux";
 import { useLocation, useParams } from "react-router-dom";
@@ -9,61 +8,8 @@ const Choose = "/imgs/choose.svg";
 import Categories from "./Categories";
 import CategoryCard from "./CategoryCard";
 import CategoryGroup from "./CategoryGroup";
+import ProductModalHost from "./product/ProductModalHost";
 import GridIcon from "./svgs/GridIcon";
-import ButtonClose from "./utils/ButtonClose";
-import Loader from "./utils/Loader";
-
-// Ленивая загрузка ProductModal
-const ProductModal = React.lazy(() => import("./ProductModal"));
-
-const ProductModalComponent = memo(({ product, setProduct }) => {
-  const handleClose = useCallback(() => {
-    window.history.replaceState(null, null, window.location.origin);
-
-    setProduct((prev) => ({
-      ...prev,
-      show: false,
-      loading: true,
-      data: false,
-    }));
-  }, [setProduct]);
-
-  return (
-    product?.show && (
-      <Modal
-        fullscreen="sm-down"
-        className="product-modal"
-        show={product.show}
-        onHide={handleClose}
-        centered
-        size="xl"
-        scrollable
-      >
-        <ButtonClose onClick={() => handleClose()} />
-        <Modal.Body className="scroll-hide">
-          {product.show && product?.data?.id ? (
-            <Suspense fallback={<Loader full />}>
-              <ProductModal
-                {...product.data}
-                onLoad={(e) => {
-                  setProduct((prev) => ({
-                    ...prev,
-                    show: true,
-                    loading: false,
-                    data: e,
-                  }));
-                }}
-                onExit={handleClose}
-              />
-            </Suspense>
-          ) : (
-            <Loader full />
-          )}
-        </Modal.Body>
-      </Modal>
-    )
-  );
-});
 
 const Catalog = memo(({ data }) => {
   const params = useParams();
@@ -170,9 +116,7 @@ const Catalog = memo(({ data }) => {
           </Container>
         </>
       )}
-      <Suspense fallback={<Loader full />}>
-        <ProductModalComponent product={product} setProduct={setProduct} />
-      </Suspense>
+      <ProductModalHost product={product} setProduct={setProduct} />
     </section>
   );
 });

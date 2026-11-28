@@ -5,9 +5,10 @@ const customPrice = (value, currency = true) => {
   if (!value) {
     return 0 + "\u00A0₽";
   }
-  // Фиксируем локаль: разделитель тысяч не должен зависеть от ICU сервера
-  // и локали браузера, иначе SSR и клиент дают разный текст (hydration mismatch).
-  value = parseInt(value).toLocaleString("ru-RU");
+  // Фиксируем формат вручную: toLocaleString("ru-RU") в Node и в браузере
+  // может отличаться символом-разделителем (ICU/Unicode), из-за чего цены
+  // в SSR и на клиенте дают разный текст и hydration mismatch.
+  value = String(parseInt(value, 10)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
   if (currency) {
     return value + "\u00A0₽";
   }

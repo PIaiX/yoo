@@ -1,0 +1,127 @@
+/* ============================================================
+   Theme-only шаблон: только CSS. Все селекторы скоупятся
+   [data-template="demo-theme"], поэтому не задевают другие тенанты.
+   ============================================================ */
+
+:root[data-template="demo-theme"] {
+  --demo-accent: #6d4aff;
+  --demo-accent-soft: #efecff;
+  --demo-radius: 20px;
+  --demo-line: rgba(23, 20, 41, 0.1);
+}
+
+:root[data-template="demo-theme"] body {
+  background: #fbfaff;
+  background-image: radial-gradient(
+      60% 50% at 15% 0%,
+      rgba(109, 74, 255, 0.12) 0%,
+      transparent 70%
+    ),
+    radial-gradient(50% 40% at 100% 10%, rgba(255, 122, 89, 0.1) 0%, transparent 70%);
+  background-repeat: no-repeat;
+  color: #171429;
+}
+
+:root[data-template="demo-theme"] .site-header {
+  background: rgba(251, 250, 255, 0.78);
+  border-bottom: 1px solid var(--demo-line);
+}
+
+:root[data-template="demo-theme"] .hdr-tabs,
+:root[data-template="demo-theme"] .hdr-tab {
+  border-radius: 999px;
+}
+
+:root[data-template="demo-theme"] .hdr-tab.active {
+  background: var(--demo-accent);
+  color: #fff;
+}
+
+:root[data-template="demo-theme"] .btn-primary,
+:root[data-template="demo-theme"] .btn-40,
+:root[data-template="demo-theme"] .btn-40-light,
+:root[data-template="demo-theme"] .btn.btn-sm.btn-40 {
+  border-radius: 999px;
+  border: 0;
+  background: var(--demo-accent);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(109, 74, 255, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root[data-template="demo-theme"] .btn-primary:hover,
+:root[data-template="demo-theme"] .btn-40:hover,
+:root[data-template="demo-theme"] .btn-40-light:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(109, 74, 255, 0.32);
+  color: #fff;
+}
+
+:root[data-template="demo-theme"] .hello {
+  border-radius: calc(var(--demo-radius) + 12px);
+  margin: 16px;
+  overflow: hidden;
+}
+
+:root[data-template="demo-theme"] .hello h1 {
+  letter-spacing: -0.03em;
+}
+
+:root[data-template="demo-theme"] .category-card,
+:root[data-template="demo-theme"] .product-card-mini {
+  border-radius: var(--demo-radius);
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--demo-line);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+:root[data-template="demo-theme"] .product-card-mini figcaption {
+  padding: 12px 14px 16px;
+}
+
+:root[data-template="demo-theme"] .product-card-mini:hover,
+:root[data-template="demo-theme"] .category-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 40px rgba(23, 20, 41, 0.12);
+}
+
+:root[data-template="demo-theme"] .offer {
+  border-radius: var(--demo-radius);
+  overflow: hidden;
+  border: 1px solid var(--demo-line);
+}
+
+:root[data-template="demo-theme"] .site-footer__panel {
+  border-radius: var(--demo-radius) var(--demo-radius) 0 0;
+  border: 1px solid var(--demo-line);
+  background: var(--demo-accent-soft);
+}
+
+:root[data-template="demo-theme"] .site-footer__glow {
+  opacity: 0.25;
+}
+
+:root[data-template="demo-theme"] .mobile-dock {
+  background: rgba(251, 250, 255, 0.9);
+  border-top: 1px solid var(--demo-line);
+}
+
+:root[data-template="demo-theme"] .mobile-dock__link.active,
+:root[data-template="demo-theme"] .mobile-dock__link:hover {
+  color: var(--demo-accent);
+}
+
+:root[data-template="demo-theme"] h1,
+:root[data-template="demo-theme"] h2 {
+  color: #171429;
+}
+
+:root[data-template="demo-theme"] .main-color {
+  color: var(--demo-accent);
+}
+
+:root[data-template="demo-theme"] ::selection {
+  background: var(--demo-accent);
+  color: #fff;
+}
