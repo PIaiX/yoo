@@ -171,6 +171,20 @@ export function getTemplateStyleHref(active) {
   )}`;
 }
 
+/**
+ * Есть ли у активного шаблона своя страница для маршрута.
+ * Список объявлен в манифесте (screens), компоненты грузит только
+ * клиентская карта TemplateScreen — сервер их не импортирует.
+ *
+ * @param {Awaited<ReturnType<typeof getActiveTemplate>>} active
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function hasTemplateScreen(active, name) {
+  const screens = active?.manifest?.screens;
+  return Array.isArray(screens) && screens.includes(name);
+}
+
 /** Диагностика для /api/template-health и логов деплоя. */
 export async function getTemplateHealth() {
   const active = await getActiveTemplate();

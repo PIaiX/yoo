@@ -1,0 +1,17 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("itle.yoo-app.ru"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 20000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Page.enable");
+await send("Network.enable");
+await send("Network.setCacheDisabled", { cacheDisabled: true });
+await send("Page.reload", { ignoreCache: true });
+await new Promise(r => setTimeout(r, 9000));
+const r = await send("Runtime.evaluate", { expression: "(() => { const m = document.querySelector('.it-mega'); const cs = getComputedStyle(m); return { display: getComputedStyle(document.querySelector('.it-header')).display, megaBg: cs.backgroundColor, css: Array.from(document.querySelectorAll('link[rel=stylesheet]')).map(l=>l.href.split('/').pop()) }; })()", returnByValue: true });
+console.log(JSON.stringify(r.result.value));
+ws.close();

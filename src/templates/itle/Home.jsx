@@ -1,64 +1,53 @@
 "use client";
 
 import { useSelector } from "react-redux";
-import PageHeading from "@/components/seo/PageHeading";
-import ProductRouteModal from "@/components/product/ProductRouteModal";
-import { reportMissingWidget } from "@/lib/templates/telemetry.js";
-import Banners from "./sections/Banners";
-import Empty from "./sections/Empty";
-import Halal from "./sections/Halal";
+import ProductRouteModal from "./ItleProductModal";
 import Hero from "./sections/Hero";
-import Journal from "./sections/Journal";
-import Menu from "./sections/Menu";
+import Halal from "./sections/Halal";
+import Atmosphere from "./sections/Atmosphere";
+import MenuBlock from "./sections/MenuBlock";
+import HalalFood from "./sections/HalalFood";
+import Events from "./sections/Events";
 import Ratings from "./sections/Ratings";
-import TextBlock from "./sections/TextBlock";
+import Venues from "./sections/Venues";
 
 /**
- * Главная ИТЛЕ по макету. Порядок блоков задаёт бэкенд; шаблон реализует
- * отображение. `categories`/`popular` в этой версии не дублируем — меню
- * уже показано, а страница меню живёт на /categories.
+ * Главная ИТЛЕ по макету Figma.
+ *
+ * Композиция — дизайн шаблона. Данные берутся из конструктора: баннеры/hero,
+ * категории меню, блоги (события), филиалы. Виджеты с бэкенда только
+ * наполняют блоки, порядок секций задан макетом.
  */
-const SECTIONS = {
-  hello: Hero,
-  about: Halal,
-  menu: Menu,
-  banners: Banners,
-  sales: Banners,
-  text: TextBlock,
-  blogs: Journal,
-};
-
-const SKIPPED = new Set(["categories", "popular", "services", "projects", "stories"]);
-
-export default function ItleHome({ initial = null, heading = null }) {
+export default function ItleHome({ initial = null } = {}) {
   const storeCatalog = useSelector((state) => state.catalog);
-  const catalog = initial?.catalog ?? storeCatalog;
-  const widgets = Array.isArray(catalog?.widgets) ? catalog.widgets : [];
-  const hasHero = widgets.some((widget) => widget?.value === "hello");
+  const catalog = initial?.catalog ?? storeCatalog ?? {};
+  const widgets = (catalog?.widgets ?? []).filter((widget) => widget?.status !== false);
+
+  const byValue = {};
+  widgets.forEach((widget) => {
+    if (widget?.value && !byValue[widget.value]) byValue[widget.value] = widget;
+  });
+
+  const hero = byValue.hello || byValue.banners;
+  const about = byValue.about;
+  const menu = byValue.menu || byValue.categories;
+  const blogs = byValue.blogs;
 
   return (
     <>
-      {!hasHero && <PageHeading text={heading} />}
-
-      {widgets.length > 0 ? (
-        widgets.map((widget, index) => {
-          if (SKIPPED.has(widget?.value)) return null;
-
-          const Section = SECTIONS[widget?.value];
-          if (!Section) {
-            reportMissingWidget({ widget: widget?.value, template: "itle", index });
-            return null;
-          }
-
-          return (
-            <Section key={`${widget.value}-${widget.id ?? index}`} {...widget} />
-          );
-        })
-      ) : (
-        <Empty />
-      )}
-
+      <Hero
+        items={hero?.items}
+        title={hero?.title}
+        desc={hero?.desc}
+        media={hero?.media}
+      />
+      <Halal title={about?.title} desc={about?.desc} />
+      <Atmosphere />
+      <MenuBlock items={menu?.items} categories={catalog?.categories} />
+      <HalalFood />
+      <Events items={blogs?.items} />
       <Ratings />
+      <Venues />
       <ProductRouteModal />
     </>
   );

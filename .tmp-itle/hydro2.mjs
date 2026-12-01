@@ -1,0 +1,23 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map(); const bad = [];
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else if (m.method === "Network.responseReceived" && m.params.response.status >= 400) { bad.push(m.params.response.status + " " + m.params.response.url.slice(0, 160)); } });
+const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Network.enable"); await send("Page.enable");
+await send("Page.reload", { ignoreCache: true });
+await new Promise(r => setTimeout(r, 15000));
+const info = await send("Runtime.evaluate", { expression: `(() => {
+  const btn = document.querySelector('.it-burger');
+  if (!btn) return { err: 'no burger' };
+  const keys = Object.keys(btn).filter(k => k.startsWith('__reactProps') || k.startsWith('__reactFiber'));
+  btn.click();
+  return { keys, cls: document.querySelector('.it-header').className };
+})()`, returnByValue: true });
+await new Promise(r => setTimeout(r, 900));
+const state = await send("Runtime.evaluate", { expression: "({cls: document.querySelector('.it-header')?.className, h: Math.round(document.querySelector('.it-mega')?.getBoundingClientRect().height||0)})", returnByValue: true });
+console.log("bad:", JSON.stringify(bad.slice(0,10), null, 1));
+console.log("click:", JSON.stringify(info.result.value), "state:", JSON.stringify(state.result.value));
+ws.close();

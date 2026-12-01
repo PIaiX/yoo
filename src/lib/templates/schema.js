@@ -58,6 +58,16 @@ export const templateManifestSchema = z
       .string()
       .regex(/^[a-z0-9/_-]+\.css$/, "styles: путь к .css внутри папки шаблона")
       .optional(),
+    /**
+     * Имена страниц, которые шаблон переопределяет (файлы screens/<name>.jsx).
+     * Движок читает этот список в манифесте на сервере и решает, рендерить
+     * свою страницу шаблона или default-экран. Компоненты по-прежнему
+     * подключаются только клиентской lazy-картой (TemplateScreen).
+     */
+    screens: z
+      .array(z.string().regex(/^[a-z][a-zA-Z0-9]{1,31}$/))
+      .max(60)
+      .optional(),
     previewHosts: z.array(z.string().min(1)).max(20).optional(),
   })
   .strict();

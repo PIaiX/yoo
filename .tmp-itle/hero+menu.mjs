@@ -1,0 +1,23 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1000, deviceScaleFactor: 0.6, mobile: false });
+await send("Page.navigate", { url: "http://localhost:3100/" });
+await new Promise(r => setTimeout(r, 8000));
+const fs = await import("node:fs");
+let shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 78 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/local-hero2.jpg", Buffer.from(shot.data, "base64"));
+// open mega menu
+await send("Runtime.evaluate", { expression: "document.querySelector('.it-burger')?.click()" });
+await new Promise(r => setTimeout(r, 900));
+shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 78 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/local-mega.jpg", Buffer.from(shot.data, "base64"));
+const info = await send("Runtime.evaluate", { expression: "({open: document.querySelector('.it-header')?.className, menuH: document.querySelector('.it-mega')?.getBoundingClientRect().height})", returnByValue: true });
+console.log(JSON.stringify(info.result.value));
+ws.close();

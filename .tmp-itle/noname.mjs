@@ -1,0 +1,10 @@
+import { attachPage, evaluate } from "file:///C:/Users/Admin/.dsh/profiles/desktop/node_modules/dsh-figma-browser/src/cdp.js";
+const base = "http://127.0.0.1:9333";
+const s = await attachPage(base, p => p.url.includes("/design/"));
+await s.send("Page.enable");
+const url = "https://www.figma.com/design/7yVcem1cMGpgR3TEJimdOh/ITLE?node-id=2-2";
+await s.send("Page.navigate", { url });
+await new Promise(r => setTimeout(r, 15000));
+const info = await evaluate(s, `({ url: location.href, hasFigma: typeof window.figma, anon: typeof window.__figma_iframe_anonymous_id, anonVal: window.__figma_iframe_anonymous_id, banner: document.body.innerText.includes("Sign up to comment"), title: document.title })`);
+console.log(JSON.stringify(info, null, 1));
+s.close();

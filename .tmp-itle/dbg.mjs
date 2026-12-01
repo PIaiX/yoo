@@ -1,0 +1,12 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+console.log(pages.filter(p=>p.type==="page").map(p=>({id:p.id, url:p.url.slice(0,120)})));
+const files = pages.find(p => p.url.includes("figma.com/files"));
+const ws = new WebSocket(files.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.addEventListener("open", res, {once:true}); ws.addEventListener("error", rej, {once:true}); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const {res, rej} = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params={}) => new Promise((res, rej) => { const i = ++id; pending.set(i, {res, rej}); ws.send(JSON.stringify({id:i, method, params})); });
+const r = await send("Runtime.evaluate", { expression: "({title: document.title, url: location.href, n: document.querySelectorAll('*').length, hasText: document.body.innerText.includes('Стейк'), sample: document.body.innerText.slice(0,200)})", returnByValue: true });
+console.log(JSON.stringify(r, null, 1));
+ws.close();

@@ -1,0 +1,22 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map(); const logs = [];
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else if (m.method === "Runtime.consoleAPICalled" || m.method === "Runtime.exceptionThrown" || m.method === "Log.entryAdded") { logs.push(m); } });
+const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Runtime.enable"); await send("Log.enable"); await send("Page.enable");
+await send("Page.reload", { ignoreCache: true });
+await new Promise(r => setTimeout(r, 9000));
+const info = await send("Runtime.evaluate", { expression: `(() => {
+  const btn = document.querySelector('.it-burger');
+  if (!btn) return 'no burger';
+  btn.click();
+  return 'clicked';
+})()`, returnByValue: true });
+await new Promise(r => setTimeout(r, 800));
+const state = await send("Runtime.evaluate", { expression: "({cls: document.querySelector('.it-header')?.className, h: document.querySelector('.it-mega')?.getBoundingClientRect().height, hydrated: !!document.querySelector('#__next')})", returnByValue: true });
+console.log("click:", JSON.stringify(info.result.value), "state:", JSON.stringify(state.result.value));
+console.log("logs:", logs.slice(0, 8).map(l => l.method === "Runtime.exceptionThrown" ? "EX " + l.params.exceptionDetails.text + " " + (l.params.exceptionDetails.exception?.description||"").slice(0,200) : l.method === "Log.entryAdded" ? "LOG " + l.params.entry.level + " " + l.params.entry.text.slice(0,200) : "CON " + (l.params.args||[]).map(a=>a.value||a.description).join(" ").slice(0,200)));
+ws.close();

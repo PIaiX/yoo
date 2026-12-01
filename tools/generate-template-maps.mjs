@@ -12,7 +12,7 @@
  *
  * Запускается в predev/prebuild и в check:templates.
  */
-import { readFile, writeFile, access } from "node:fs/promises";
+import { readFile, writeFile, access, readdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -45,6 +45,7 @@ const ids = [...TEMPLATE_IDS].sort((a, b) =>
 
 const layouts = [];
 const homes = [];
+const screens = {};
 
 for (const id of ids) {
   if (await exists(path.join(templatesDir, id, "Layout.jsx"))) {
@@ -52,6 +53,15 @@ for (const id of ids) {
   }
   if (await exists(path.join(templatesDir, id, "Home.jsx"))) {
     homes.push(id);
+  }
+
+  const screensDir = path.join(templatesDir, id, "screens");
+  const files = (await readdir(screensDir).catch(() => [])).filter((file) =>
+    file.endsWith(".jsx")
+  );
+  const names = files.map((file) => path.basename(file, ".jsx")).sort();
+  if (names.length > 0) {
+    screens[id] = names;
   }
 }
 
@@ -72,11 +82,24 @@ const mapEntries = (list, suffix) =>
     )
     .join("\n");
 
+const screenEntries = Object.entries(screens)
+  .sort(([a], [b]) => (a === "default" ? -1 : b === "default" ? 1 : a.localeCompare(b)))
+  .map(
+    ([id, names]) =>
+      `  "${id}": {\n${names
+        .map(
+          (name) =>
+            `    "${name}": lazy(() => import(/* webpackChunkName: "tpl-${id}-screen-${name}" */ "@/templates/${id}/screens/${name}")),`
+        )
+        .join("\n")}\n  },`
+  )
+  .join("\n");
+
 const output = `"use client";
 
 /**
  * AUTO-GENERATED FILE — не редактировать вручную.
- * Источник истины: src/lib/templates/registry.js + наличие Layout.jsx/Home.jsx.
+ * Источник истины: src/lib/templates/registry.js + наличие Layout.jsx/Home.jsx/screens/*.jsx.
  * Пересобрать: npm run templates:maps (или predev/prebuild).
  *
  * Каждый шаблон — отдельный lazy-чанк: тенант грузит только свой.
@@ -91,6 +114,10 @@ ${mapEntries(layouts, "Layout")}
 
 export const TEMPLATE_HOMES = {
 ${mapEntries(homes, "Home")}
+};
+
+export const TEMPLATE_SCREENS = {
+${screenEntries}
 };
 `;
 

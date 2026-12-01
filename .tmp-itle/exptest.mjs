@@ -1,0 +1,11 @@
+import { connect, selectNode } from "file:///C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/figma-ui.mjs";
+const s = await connect();
+const dir = "C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/exports";
+await s.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: dir });
+const r = await selectNode(s, "2:2");
+console.log("select:", r);
+const btns = await s.ev(`Array.from(document.querySelectorAll('button')).filter(b => /Export/.test(b.innerText||'')).map(b => { const x = b.getBoundingClientRect(); return { text: b.innerText.trim().slice(0,40), x: Math.round(x.x + x.width/2), y: Math.round(x.y + x.height/2), w: Math.round(x.width) }; })`);
+console.log("buttons:", JSON.stringify(btns, null, 1));
+const panel = await s.ev(`(document.querySelector('[data-testid="properties-panel"]') || document.body).innerText.slice(0, 1200)`);
+console.log("panel:", panel);
+s.close();

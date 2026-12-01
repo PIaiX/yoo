@@ -1,0 +1,14 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, 15000); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Page.enable");
+await send("Page.navigate", { url: "http://localhost:3100/" });
+await new Promise(r => setTimeout(r, 9000));
+const r = await send("Runtime.evaluate", { expression: "(() => { const el = document.querySelector('.it-shell'); const b = el && el.getBoundingClientRect(); return { hidden: (() => { let e = el; while (e) { if (e.hidden) return true; e = e.parentElement; } return false; })(), w: b ? Math.round(b.width) : 0, h: b ? Math.round(b.height) : 0 }; })()", returnByValue: true });
+console.log("local shell:", JSON.stringify(r.result.value));
+ws.close();

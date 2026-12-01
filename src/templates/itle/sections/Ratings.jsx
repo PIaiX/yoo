@@ -1,30 +1,37 @@
-import { FaStar } from "react-icons/fa";
-import { RATINGS } from "../lib";
+"use client";
 
-/** Рейтинг от гостей: карточки площадок (статичный блок бренда). */
+import { RATINGS } from "../lib";
+import { AccentTitle } from "../ui";
+
+const Star = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m12 3 2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7Z" />
+  </svg>
+);
+
+/** Рейтинги с площадок: статичный соц-пруф из макета. */
 export default function Ratings() {
   return (
-    <section className="it-ratings" id="reviews">
+    <section className="it-ratings">
       <div className="it-container">
-        <h2 className="it-h2">
-          Рейтинг <span className="it-red">от гостей</span>
-        </h2>
-
-        <div className="it-ratings__rail">
-          {RATINGS.map((item) => (
-            <article className="it-rating" key={item.brand}>
-              <div className="it-rating__brand">{item.brand}</div>
-              <div className="it-rating__stars" aria-label="5 из 5">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <FaStar key={index} />
+        <AccentTitle first="Рейтинг" second="от гостей" />
+        <ul className="it-ratings__grid">
+          {RATINGS.map((item, index) => (
+            <li key={item.brand} className={index === 2 ? "is-active" : ""}>
+              <b className="it-ratings__brand">{item.brand}</b>
+              <span className="it-ratings__stars">
+                {[0, 1, 2, 3, 4].map((star) => (
+                  <Star key={star} />
                 ))}
-              </div>
-              <b>{item.value}</b>
-              <span>{item.caption}</span>
-              <a href="#reviews">Читать отзывы →</a>
-            </article>
+              </span>
+              <strong>{item.value}</strong>
+              <i>положительных отзывов</i>
+              <a href={item.href} target="_blank" rel="noreferrer">
+                Читать отзывы ›
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

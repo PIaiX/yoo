@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import OfferPage from "@/screens/OfferPage";
+import TemplateScreen from "@/components/app/TemplateScreen";
 import JsonLd from "@/components/seo/JsonLd";
 import { getImageURL } from "@/helpers/all";
 import { breadcrumbJsonLd, offerJsonLd } from "@/lib/jsonld";
 import { getSaleById, NOT_FOUND } from "@/lib/server/content";
 import { pageMetadata } from "@/lib/server/page-meta";
+import { getActiveTemplate, hasTemplateScreen } from "@/lib/server/template";
 
 export async function generateMetadata({ params }) {
   const { saleId } = await params;
@@ -30,7 +32,10 @@ export async function generateMetadata({ params }) {
 
 export default async function SalePage({ params }) {
   const { saleId } = await params;
-  const sale = await getSaleById(saleId);
+  const [sale, activeTemplate] = await Promise.all([
+    getSaleById(saleId),
+    getActiveTemplate(),
+  ]);
   if (sale === NOT_FOUND) notFound();
 
   const jsonLd = await Promise.all([
@@ -42,10 +47,20 @@ export default async function SalePage({ params }) {
     offerJsonLd({ sale }),
   ]);
 
+  const initial = sale ? { sale } : null;
+
   return (
     <>
       <JsonLd data={jsonLd} />
-      <OfferPage initial={sale ? { sale } : null} />
+      {hasTemplateScreen(activeTemplate, "sale") ? (
+        <TemplateScreen
+          templateId={activeTemplate.id}
+          name="sale"
+          initial={initial}
+        />
+      ) : (
+        <OfferPage initial={initial} />
+      )}
     </>
   );
 }

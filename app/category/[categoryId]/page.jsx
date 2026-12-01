@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Category from "@/screens/Category";
+import TemplateScreen from "@/components/app/TemplateScreen";
 import PageHeading from "@/components/seo/PageHeading";
 import JsonLd from "@/components/seo/JsonLd";
 import { getImageURL } from "@/helpers/all";
@@ -8,6 +9,7 @@ import { getCategoryById, NOT_FOUND } from "@/lib/server/content";
 import { pageMetadata, resolveHeading } from "@/lib/server/page-meta";
 import { resolvePageSeo } from "@/lib/seo";
 import { getSiteContext } from "@/lib/server/site";
+import { getActiveTemplate, hasTemplateScreen } from "@/lib/server/template";
 
 export async function generateMetadata({ params }) {
   const { categoryId } = await params;
@@ -39,7 +41,10 @@ export async function generateMetadata({ params }) {
 
 export default async function CategoryPage({ params }) {
   const { categoryId } = await params;
-  const context = await getSiteContext();
+  const [context, activeTemplate] = await Promise.all([
+    getSiteContext(),
+    getActiveTemplate(),
+  ]);
   const category = await getCategoryById({
     categoryId,
     affiliateId: context.affiliate?.id,
@@ -63,11 +68,24 @@ export default async function CategoryPage({ params }) {
     { name: category?.title ?? "Категория", url: `/category/${categoryId}` },
   ]);
 
+  const initial = category ? { category } : null;
+  const custom = hasTemplateScreen(activeTemplate, "category");
+
   return (
     <>
-      <PageHeading text={heading} />
+      {!custom && <PageHeading text={heading} />}
       <JsonLd data={jsonLd} />
-      <Category initial={category ? { category } : null} />
+      {custom ? (
+        <TemplateScreen
+          templateId={activeTemplate.id}
+          name="category"
+          initial={initial}
+          categoryId={categoryId}
+          heading={heading}
+        />
+      ) : (
+        <Category initial={initial} />
+      )}
     </>
   );
 }

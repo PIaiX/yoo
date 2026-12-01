@@ -31,6 +31,7 @@
  * @property {"active"|"draft"|"example"|"deprecated"} [status]
  * @property {string} [owner] Команда/дизайнер, ответственный за шаблон.
  * @property {string} [description]
+ * @property {string[]} [screens] Имена переопределённых страниц (screens/<name>.jsx).
  * @property {TemplateTheme} [theme] Значения темы по умолчанию (бэкенд важнее).
  * @property {string[]} [previewHosts] Домены для превью/ревью (не активация).
  *
@@ -49,6 +50,8 @@
  * @property {import("react").ComponentType<any>} [Layout] Каркас (header/footer/shell).
  * @property {Record<string, import("react").ComponentType<any>>} [pages]
  *   Полные страницы; сейчас движок читает `pages.home`.
+ * @property {Record<string, import("react").ComponentType<any>>} [screens]
+ *   Переопределения экранов маршрутов (screens/<name>.jsx).
  * @property {Record<string, import("react").ComponentType<WidgetProps>>} [widgets]
  *   Виджеты шаблона (композиция выполняется в его Home).
  */

@@ -1,15 +1,22 @@
 import Blogs from "@/screens/Blogs";
+import TemplateScreen from "@/components/app/TemplateScreen";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { getBlogs } from "@/lib/server/content";
 import { pageMetadata } from "@/lib/server/page-meta";
+import { getActiveTemplate, hasTemplateScreen } from "@/lib/server/template";
 
 export async function generateMetadata() {
   return pageMetadata("blogs", { path: "/blogs" });
 }
 
 export default async function BlogsPage() {
-  const blogs = await getBlogs({ size: 5 });
+  const [blogs, activeTemplate] = await Promise.all([
+    getBlogs({ size: 5 }),
+    getActiveTemplate(),
+  ]);
+
+  const initial = blogs ? { blogs } : null;
 
   return (
     <>
@@ -19,7 +26,15 @@ export default async function BlogsPage() {
           { name: "Новости", url: "/blogs" },
         ])}
       />
-      <Blogs initial={blogs ? { blogs } : null} />
+      {hasTemplateScreen(activeTemplate, "blogs") ? (
+        <TemplateScreen
+          templateId={activeTemplate.id}
+          name="blogs"
+          initial={initial}
+        />
+      ) : (
+        <Blogs initial={initial} />
+      )}
     </>
   );
 }

@@ -1,0 +1,40 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const page = pages.find(p => p.type === "page" && p.url.includes("7yVcem1cMGpgR3TEJimdOh"));
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.addEventListener("open", res, {once:true}); ws.addEventListener("error", rej, {once:true}); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const {res, rej} = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params={}) => new Promise((res, rej) => { const i = ++id; pending.set(i, {res, rej}); ws.send(JSON.stringify({id:i, method, params})); });
+const ev = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails)); return r.result.value; };
+await send("Page.enable");
+const target = await ev(`(() => {
+  const row = document.querySelector('[data-testid="204:433-layers-panel-row"]');
+  if (!row) return { err: "no row" };
+  const kids = Array.from(row.querySelectorAll('*')).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.height > 8 && x.r.width > 20);
+  if (!kids.length) return { err: "no box" };
+  const best = kids[kids.length - 1];
+  best.el.scrollIntoView({ block: "center" });
+  return { x: 0, y: 0 };
+})()`);
+console.log("prep", JSON.stringify(target));
+await new Promise(r=>setTimeout(r,600));
+const rect = await ev(`(() => {
+  const row = document.querySelector('[data-testid="204:433-layers-panel-row"]');
+  const kids = Array.from(row.querySelectorAll('*')).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.height > 8 && x.r.width > 20);
+  const best = kids[kids.length - 1];
+  const r = best.el.getBoundingClientRect();
+  return { x: Math.round(r.x + r.width/2), y: Math.round(r.y + r.height/2) };
+})()`);
+console.log("rect", JSON.stringify(rect));
+for (const type of ["mouseMoved","mousePressed","mouseReleased"]) { await send("Input.dispatchMouseEvent", { type, x: rect.x, y: rect.y, button: "left", clickCount: 1 }); await new Promise(r=>setTimeout(r,100)); }
+await new Promise(r=>setTimeout(r,600));
+await send("Input.dispatchKeyEvent", { type: "keyDown", key: "2", code: "Digit2", windowsVirtualKeyCode: 50, nativeVirtualKeyCode: 50, modifiers: 8, text: "2" });
+await send("Input.dispatchKeyEvent", { type: "keyUp", key: "2", code: "Digit2", windowsVirtualKeyCode: 50, nativeVirtualKeyCode: 50, modifiers: 8 });
+await new Promise(r=>setTimeout(r,1500));
+const fs = await import("node:fs");
+const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 88 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/header-zoom.jpg", Buffer.from(shot.data, "base64"));
+const right = await ev(`(() => { const p = document.querySelector('[data-testid="right-panel"]') || document.querySelector('[data-testid="design-panel"]'); return { found: !!p, text: p ? p.innerText.slice(0, 1500) : null, sel: document.querySelector('[data-testid="selected-layer-name"]')?.innerText }; })()`);
+console.log(JSON.stringify(right, null, 1));
+ws.close();

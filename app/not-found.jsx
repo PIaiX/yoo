@@ -1,14 +1,29 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
+import TemplateScreen from "@/components/app/TemplateScreen";
+import { getSiteContext } from "@/lib/server/site";
+import { getActiveTemplate, hasTemplateScreen } from "@/lib/server/template";
 
-/**
- * 404: App Router отдаёт этот файл с HTTP-статусом 404 автоматически.
- */
 export const metadata = {
   title: "Страница не найдена",
   robots: { index: false, follow: false },
 };
 
-export default function NotFound() {
+/**
+ * 404 отдаётся App Router-ом. Если у активного тенанта есть своя страница
+ * 404 в шаблоне (manifest.screens → "notFound"), рендерим её; иначе —
+ * прежнюю нейтральную разметку.
+ */
+export default async function NotFound() {
+  const [context, activeTemplate] = await Promise.all([
+    getSiteContext(),
+    getActiveTemplate(),
+  ]);
+
+  if (context.configured && hasTemplateScreen(activeTemplate, "notFound")) {
+    return <TemplateScreen templateId={activeTemplate.id} name="notFound" />;
+  }
+
   return (
     <main>
       <div className="container">

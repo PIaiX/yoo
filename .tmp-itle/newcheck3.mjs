@@ -1,0 +1,26 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 30000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout " + method)); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await send("Page.navigate", { url: "http://localhost:3100/venues" });
+await sleep(10000);
+let shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 78 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/new-venues-desktop.jpg", Buffer.from(shot.data, "base64"));
+const pin = await send("Runtime.evaluate", { expression: `(() => { const p = document.querySelector('.it-address-card__pin'); const b = p.getBoundingClientRect(); const cs = getComputedStyle(p); const card = document.querySelector('.it-address-card').getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), size: Math.round(b.width), img: !!p.querySelector('img'), bg: cs.backgroundColor, cardCenterX: Math.round(card.x + card.width/2), cardCenterY: Math.round(card.y + card.height/2) }; })()`, returnByValue: true });
+console.log("pin:", JSON.stringify(pin.result.value));
+// hide cookie for footer shot
+await send("Page.navigate", { url: "http://localhost:3100/" });
+await sleep(9000);
+await send("Runtime.evaluate", { expression: "document.querySelector('.cookie')?.remove(); window.scrollTo(0, document.body.scrollHeight)" });
+await sleep(800);
+shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 80 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/new-footer3.jpg", Buffer.from(shot.data, "base64"));
+ws.close();

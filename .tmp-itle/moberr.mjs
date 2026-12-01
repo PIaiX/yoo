@@ -1,0 +1,16 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map(); const cons = []; const exs = [];
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else if (m.method === "Runtime.consoleAPICalled") cons.push((m.params.args||[]).map(a=>a.value||a.description||"").join(" ").slice(0,300)); else if (m.method === "Runtime.exceptionThrown") exs.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text || "").slice(0,400)); });
+const send = (method, params = {}, ms = 25000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Runtime.enable"); await send("Page.enable");
+await send("Page.reload", { ignoreCache: true });
+await new Promise(r => setTimeout(r, 10000));
+const info = await send("Runtime.evaluate", { expression: "({title: document.title, bodyText: document.body.innerText.slice(0,300), html: document.body.innerHTML.slice(0,500), nextError: !!document.querySelector('nextjs-portal'), scripts: document.scripts.length})", returnByValue: true });
+console.log(JSON.stringify(info.result.value, null, 1));
+console.log("console:", cons.slice(0,15));
+console.log("exceptions:", exs.slice(0,8));
+ws.close();
