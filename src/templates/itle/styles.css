@@ -32,7 +32,7 @@
 }
 
 :root[data-template="itle"] body {
-  background: var(--it-bg);
+  background: transparent;
   color: var(--it-white);
   font-family: var(--it-font-body);
   font-weight: 400;
@@ -42,9 +42,11 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--it-bg);
+  /* фон на html: так сезонный снег (canvas с z-index:-1) остаётся видимым */
+  background: transparent;
   color: var(--it-white);
-  overflow-x: hidden;
+  /* clip, а не hidden: hidden создаёт scroll-контейнер и ломает sticky */
+  overflow-x: clip;
 }
 
 :root[data-template="itle"] .it-main {
@@ -428,7 +430,7 @@
   color: var(--it-red-bright);
 }
 
-:root[data-template="itle"] .it-nav a.is-accent {
+:root[data-template="itle"] .it-nav a.is-active {
   color: var(--it-red-bright);
 }
 
@@ -2124,23 +2126,36 @@
   margin-bottom: 14px;
 }
 
+:root[data-template="itle"] .it-product__media > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
 :root[data-template="itle"] .it-product__media img {
+  width: 100%;
+  height: 100%;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  transition: transform 0.35s ease;
 }
 
-:root[data-template="itle"] .it-product:hover .it-product__media img {
-  transform: scale(1.05);
-}
-
-:root[data-template="itle"] .it-product__add {
+:root[data-template="itle"] .it-product__action {
   position: absolute;
   left: 6px;
   bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+}
+
+:root[data-template="itle"] .it-product__add {
+  position: static;
   width: 54px;
   height: 54px;
+  padding: 0;
   border-radius: 14px;
   border: 0;
   background: var(--it-red);
@@ -2151,13 +2166,66 @@
   cursor: pointer;
 }
 
+/* Выбор количества остаётся на месте кнопки «в корзину». */
+:root[data-template="itle"] .it-product__action .countInput.w-100 {
+  width: auto !important;
+}
+
+:root[data-template="itle"] .it-product__action .countInput {
+  min-height: 54px;
+  height: 54px;
+  padding: 0 6px;
+  border-radius: 14px;
+  background: var(--it-red);
+  color: #fff;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+:root[data-template="itle"] .it-product__action .countInput button {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-template="itle"] .it-product__action .countInput button:hover,
+:root[data-template="itle"] .it-product__action .countInput button:focus {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+:root[data-template="itle"] .it-product__action .countInput button svg {
+  width: 16px;
+  height: 16px;
+  color: #fff;
+}
+
+:root[data-template="itle"] .it-product__action .countInput > div {
+  padding: 0 4px !important;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 22px;
+  text-align: center;
+  justify-content: center;
+}
+
 :root[data-template="itle"] .it-product__add:hover {
   background: var(--it-red-bright);
 }
 
 :root[data-template="itle"] .it-product__add svg {
-  width: 22px;
-  height: 22px;
+  width: 26px !important;
+  min-width: 26px;
+  height: 26px !important;
+  flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -3930,7 +3998,6 @@
 :root[data-template="itle"] .it-dmodal__map-canvas {
   position: absolute;
   inset: 0;
-  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(1.02) saturate(0.75);
 }
 
 :root[data-template="itle"] .it-dmodal__map-canvas > div,
@@ -4234,4 +4301,262 @@
   :root[data-template="itle"] .it-dmodal__map {
     border-radius: 0;
   }
+}
+
+/* ---------- меню: липкая навигация по категориям ---------- */
+
+:root[data-template="itle"] .it-menu-nav {
+  position: sticky;
+  top: 110px;
+  z-index: 30;
+  padding: 14px 0;
+  background: linear-gradient(180deg, rgba(15, 15, 15, 0.98), rgba(15, 15, 15, 0.92));
+  border-top: 1px solid var(--it-line);
+  border-bottom: 1px solid var(--it-line);
+  backdrop-filter: blur(10px);
+}
+
+:root[data-template="itle"] .it-menu-nav__scroll {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+}
+
+:root[data-template="itle"] .it-menu-nav__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+:root[data-template="itle"] .it-menu-nav__chip {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--it-line-strong);
+  background: transparent;
+  color: #e8e8e8;
+  font-family: var(--it-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+:root[data-template="itle"] .it-menu-nav__chip:hover {
+  border-color: #fff;
+}
+
+:root[data-template="itle"] .it-menu-nav__chip.is-active {
+  background: var(--it-red);
+  border-color: var(--it-red);
+  color: #fff;
+}
+
+:root[data-template="itle"] .it-menu-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+  padding-top: 46px;
+}
+
+:root[data-template="itle"] .it-menu-section {
+  scroll-margin-top: 170px;
+}
+
+:root[data-template="itle"] .it-menu-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 40px;
+  padding-top: 6px;
+}
+
+:root[data-template="itle"] .it-menu-section__head .it-h {
+  margin: 0;
+}
+
+:root[data-template="itle"] .it-menu-section__head .it-more {
+  margin: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  :root[data-template="itle"] .it-menu-nav {
+    top: 77px;
+    padding: 12px 0;
+  }
+
+  :root[data-template="itle"] .it-menu-nav__chip {
+    height: 40px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root[data-template="itle"] .it-menu-sections {
+    gap: 46px;
+    padding-top: 30px;
+  }
+
+  :root[data-template="itle"] .it-menu-section {
+    scroll-margin-top: 150px;
+  }
+
+  :root[data-template="itle"] .it-menu-section__head {
+    margin-bottom: 18px;
+  }
+}
+
+/* ---------- меню: лента категорий — стрелки, drag, раскрытие ---------- */
+
+:root[data-template="itle"] .it-menu-nav__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:root[data-template="itle"] .it-menu-nav__arrow {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--it-line-strong);
+  background: #171717;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.18s ease, opacity 0.18s ease;
+}
+
+:root[data-template="itle"] .it-menu-nav__arrow:hover:not(:disabled) {
+  border-color: #fff;
+}
+
+:root[data-template="itle"] .it-menu-nav__arrow:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+:root[data-template="itle"] .it-menu-nav__arrow svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-template="itle"] .it-menu-nav__scroll {
+  cursor: grab;
+}
+
+:root[data-template="itle"] .it-menu-nav__scroll:active {
+  cursor: grabbing;
+}
+
+:root[data-template="itle"] .it-menu-nav.is-expanded .it-menu-nav__scroll {
+  flex-wrap: wrap;
+  overflow: visible;
+  row-gap: 10px;
+  cursor: default;
+}
+
+:root[data-template="itle"] .it-menu-nav__slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+}
+
+:root[data-template="itle"] .it-menu-nav__slide {
+  width: auto !important;
+  display: flex;
+  align-items: center;
+}
+
+:root[data-template="itle"] .it-menu-nav__grid {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+:root[data-template="itle"] .it-menu-nav__expand {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px dashed var(--it-line-strong);
+  background: transparent;
+  color: #dcdcdc;
+  font-family: var(--it-font-body);
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+:root[data-template="itle"] .it-menu-nav__expand svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-template="itle"] .it-menu-nav__expand:hover {
+  color: #fff;
+  border-color: #fff;
+}
+
+@media (max-width: 1024px) {
+  :root[data-template="itle"] .it-menu-nav__arrow {
+    display: none;
+  }
+
+  :root[data-template="itle"] .it-menu-nav__row {
+    gap: 8px;
+  }
+
+  :root[data-template="itle"] .it-menu-nav__expand {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  :root[data-template="itle"] .it-menu-nav__row {
+    flex-wrap: nowrap;
+  }
+
+  :root[data-template="itle"] .it-menu-nav.is-expanded .it-menu-nav__row {
+    flex-wrap: wrap;
+  }
+
+  :root[data-template="itle"] .it-menu-nav.is-expanded .it-menu-nav__scroll {
+    flex: 1 1 100%;
+  }
+}
+
+/* Сезонный снег (react-snowfall) рендерит canvas прямо в body с z-index:-1 —
+   на тёмном фоне шаблона он оказывался за контентом. Поднимаем поверх страницы,
+   но ниже шапки/модалок, и не перехватываем клики. */
+:root[data-template="itle"] body > canvas {
+  /* снег под контентом: не перекрывает тексты, блоки и формы */
+  z-index: -1 !important;
+  pointer-events: none !important;
 }

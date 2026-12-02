@@ -2173,3 +2173,16 @@
 .hello p {
   color: inherit;
 }
+
+/* Сезонный снег (react-snowfall): canvas лежит прямо в body с z-index:-1 и
+   скрывался под фоном страницы. Поднимаем его над фоном, а каркас сайта —
+   над снегом, чтобы снежинки не накладывались на тексты и блоки. */
+body > canvas {
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+.site-shell {
+  position: relative;
+  z-index: 1;
+}

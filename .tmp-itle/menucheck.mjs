@@ -1,0 +1,26 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("http://localhost:3100/categories")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 90000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout " + method)); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(20000);
+const info = await send("Runtime.evaluate", { expression: `(() => { const chips = Array.from(document.querySelectorAll('.it-menu-nav__chip')); const secs = Array.from(document.querySelectorAll('.it-menu-section')); return { chips: chips.length, sections: secs.length, firstSections: secs.slice(0,5).map(s=>s.querySelector('h2')?.innerText), products: document.querySelectorAll('.it-product').length, navTop: Math.round(document.querySelector('.it-menu-nav').getBoundingClientRect().top) }; })()`, returnByValue: true });
+console.log(JSON.stringify(info.result.value, null, 1));
+const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 78 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/menu-top.jpg", Buffer.from(shot.data, "base64"));
+const chip = await send("Runtime.evaluate", { expression: "(() => { const c = document.querySelectorAll('.it-menu-nav__chip')[4]; const r = c.getBoundingClientRect(); return { x: Math.round(r.x + r.width/2), y: Math.round(r.y + r.height/2), text: c.innerText }; })()", returnByValue: true });
+console.log("chip:", JSON.stringify(chip.result.value));
+for (const type of ["mouseMoved","mousePressed","mouseReleased"]) { await send("Input.dispatchMouseEvent", { type, x: chip.result.value.x, y: chip.result.value.y, button: "left", clickCount: 1 }); await sleep(90); }
+await sleep(2200);
+const after = await send("Runtime.evaluate", { expression: `(() => { const nav = document.querySelector('.it-menu-nav').getBoundingClientRect(); const active = document.querySelector('.it-menu-nav__chip.is-active'); const sec = active ? document.getElementById('menu-cat-' + active.dataset.category) : null; const r = sec ? sec.getBoundingClientRect() : null; return { scrollY: Math.round(window.scrollY), navTop: Math.round(nav.top), active: active?.innerText, secTop: r ? Math.round(r.top) : null }; })()`, returnByValue: true });
+console.log("after:", JSON.stringify(after.result.value));
+const shot2 = await send("Page.captureScreenshot", { format: "jpeg", quality: 78 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/menu-scrolled.jpg", Buffer.from(shot2.data, "base64"));
+ws.close();

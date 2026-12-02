@@ -20,6 +20,9 @@ const apiRoutes = {
 
   // auth
   AUTH_REGISTRATION_CHECK: "/auth/checkRegistration",
+  AUTH_CHECK_USER: "/auth/checkUser",
+  AUTH_SET_PASSWORD: "/auth/setPassword",
+  AUTH_LOGIN_MAX: "/auth/loginMax",
   AUTH_REGISTRATION: "/auth/registration",
   AUTH_TELEGRAM: "/auth/loginTelegram",
   AUTH_FAST_CALL: "/auth/loginFastCall",

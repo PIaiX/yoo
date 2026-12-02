@@ -34,6 +34,28 @@ export async function generateMetadata() {
     : "/logo.png";
   const siteName = options?.title || "YooApp";
 
+  // Фавикон из админки может быть webp/png/svg — браузеру нужен корректный
+  // type, иначе часть браузеров игнорирует иконку и показывает дефолтную.
+  const faviconExt = favicon ? favicon.split(".").pop().toLowerCase() : "";
+  const faviconType =
+    {
+      webp: "image/webp",
+      png: "image/png",
+      svg: "image/svg+xml",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      ico: "image/x-icon",
+    }[faviconExt] || undefined;
+  const faviconIcon = favicon
+    ? [
+        {
+          url: favicon,
+          ...(faviconType ? { type: faviconType } : {}),
+          sizes: "any",
+        },
+      ]
+    : "/favicon.ico";
+
   return {
     metadataBase: new URL(baseUrl),
     title: {
@@ -42,8 +64,7 @@ export async function generateMetadata() {
     },
     applicationName: siteName,
     icons: {
-      icon: favicon ?? "/favicon.ico",
-      shortcut: favicon ?? "/favicon.ico",
+      icon: faviconIcon,
       apple: logo,
     },
     manifest: "/manifest.webmanifest",

@@ -1,0 +1,18 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("https://intown-app.ru/login")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 60000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout " + method)); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(10000);
+let shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 80 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/ref-login.jpg", Buffer.from(shot.data, "base64"));
+const info = await send("Runtime.evaluate", { expression: `(() => ({ title: document.title, text: document.body.innerText.slice(0, 600), inputs: Array.from(document.querySelectorAll('input')).map(i => i.type + ':' + (i.placeholder||'')), buttons: Array.from(document.querySelectorAll('button')).map(b=>b.innerText).filter(Boolean).slice(0,10) }))()`, returnByValue: true });
+console.log(JSON.stringify(info.result.value, null, 1));
+ws.close();

@@ -1,0 +1,17 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("http://localhost:3100/categories")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 90000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout " + method)); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable"); await send("Network.enable"); await send("Network.setCacheDisabled", { cacheDisabled: true });
+await sleep(16000);
+const r = await send("Runtime.evaluate", { expression: `(() => { const b = document.querySelector('.it-product__add'); const s = b.querySelector('svg'); const br = s.getBoundingClientRect(); return { rect: [Math.round(br.width), Math.round(br.height)], computed: getComputedStyle(s).width, sheets: Array.from(document.styleSheets).map(x=>x.href).filter(Boolean).slice(-1) }; })()`, returnByValue: true });
+console.log(JSON.stringify(r.result.value));
+const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 82, clip: { x: 0, y: 600, width: 700, height: 220, scale: 1 } });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/addbtn2.jpg", Buffer.from(shot.data, "base64"));
+ws.close();

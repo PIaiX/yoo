@@ -27,10 +27,15 @@ const login = createAsyncThunk("auth/login", async (data, thunkAPI) => {
 
     return response?.data;
   } catch (error) {
-    error?.response?.data?.error && typeof error?.response?.data?.error === "string" && NotificationManager.error(
-      error.response.data.error
-    )
-    throw error
+    const message =
+      typeof error?.response?.data?.error === "string"
+        ? error.response.data.error
+        : error?.message || "Не удалось войти в аккаунт";
+    NotificationManager.error(message);
+    return thunkAPI.rejectWithValue({
+      message,
+      status: error?.response?.status ?? null,
+    });
   } finally {
     thunkAPI.dispatch(setLoadingLogin(false))
   }
@@ -68,6 +73,18 @@ const authRegister = async (params) => {
 };
 const checkRegistration = async (data) => {
   const response = await api.post(apiRoutes.AUTH_REGISTRATION_CHECK, data)
+  return response?.data
+}
+const checkUser = async (data) => {
+  const response = await api.post(apiRoutes.AUTH_CHECK_USER, data)
+  return response?.data
+}
+const setPassword = async (data) => {
+  const response = await api.post(apiRoutes.AUTH_SET_PASSWORD, data)
+  return response?.data
+}
+const authMax = async (data) => {
+  const response = await api.post(apiRoutes.AUTH_LOGIN_MAX, data)
   return response?.data
 }
 const authTelegram = async (data) => {
@@ -141,7 +158,10 @@ export {
   login,
   logout,
   authTelegram,
+  authMax,
   authWhatsApp,
-  checkRegistration
+  checkRegistration,
+  checkUser,
+  setPassword
 };
 

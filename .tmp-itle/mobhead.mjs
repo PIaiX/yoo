@@ -1,0 +1,14 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("localhost:3100/categories"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 60000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await send("Page.navigate", { url: "http://localhost:3100/categories?cb=52" });
+await new Promise(r => setTimeout(r, 12000));
+const m = await send("Runtime.evaluate", { expression: `(() => { const h = document.querySelector('.it-header').getBoundingClientRect(); const bar = document.querySelector('.it-header__bar').getBoundingClientRect(); const nav = document.querySelector('.it-menu-nav'); window.scrollTo(0, 1200); return new Promise(r => setTimeout(() => { r({ headerH: Math.round(h.height), barH: Math.round(bar.height), navTop: Math.round(nav.getBoundingClientRect().top), cssTop: getComputedStyle(nav).top }); }, 500)); })()`, returnByValue: true, awaitPromise: true });
+console.log("mobile:", JSON.stringify(m.result.value));
+ws.close();

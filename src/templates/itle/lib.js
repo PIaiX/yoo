@@ -481,3 +481,37 @@ export const formatPrice = (value) => {
   if (!Number.isFinite(number)) return "";
   return `${Math.round(number).toLocaleString("ru-RU")} ₽`;
 };
+
+/**
+ * Вес/порция: те же правила, что в customWeight ядра, но с округлением
+ * до десятых (570.001г → 570г, 200.996г → 201г).
+ */
+export const WEIGHT_UNITS = {
+  мл: "мл",
+  л: "л",
+  гр: "гр",
+  кг: "кг",
+  т: "т",
+  шт: "шт",
+  м: "м",
+  см: "см",
+};
+
+export const formatWeight = (weight, weightType) => {
+  if (weight === null || weight === undefined || weight === "") return null;
+  const unit = WEIGHT_UNITS[weightType] || "г";
+  let value = Number(weight);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  if (value < 1 && unit === "г") {
+    const decimals = String(value).split(".")[1]?.length ?? 0;
+    value = Math.pow(10, decimals) * value;
+  }
+  value = Math.round(value * 10) / 10;
+  return `${value}${unit}`;
+};
+
+export const productWeight = (product) =>
+  formatWeight(
+    product?.energy?.weight ?? product?.enegry?.weight,
+    product?.energy?.weightType ?? product?.enegry?.weightType
+  );

@@ -1,9 +1,9 @@
 "use client";
 
-import { Link } from "react-router-dom";
-import { customPrice, customWeight } from "@/helpers/all";
+import { customPrice } from "@/helpers/all";
 import ButtonCartProductMini from "@/components/ButtonCartProductMini";
-import { dishImage, productsOf } from "./lib";
+import { dishImage, productWeight } from "./lib";
+import { useItleProductModal } from "./ProductModalHost";
 
 const BagIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -12,31 +12,35 @@ const BagIcon = () => (
   </svg>
 );
 
-/** Вес/порция из карточки товара бэкенда. */
-const weightLabel = (product) => {
-  const weight = product?.energy?.weight;
-  if (!weight) return null;
-  return customWeight({ value: weight, type: product?.energy?.weightType });
-};
-
 /**
  * Карточка блюда по макету: прозрачное фото, красная кнопка добавления,
- * название, вес и цена. Кнопка переиспользует логику корзины ядра
- * (ButtonCartProductMini): товары с модификаторами открывают карточку блюда.
+ * название, вес и цена. Клик по карточке открывает блюдо в модальном окне
+ * без перехода на отдельную страницу (URL меняется через history API).
  */
 export default function ProductCard({ product }) {
+  const modal = useItleProductModal();
   const image = dishImage(product, null);
-  const weight = weightLabel(product);
+  const weight = productWeight(product);
   const price = customPrice(product?.price);
   const oldPrice =
     product?.discount > 0 && product?.discount < product?.price
       ? customPrice(product.price + product.discount)
       : null;
 
+  const href = `/product/${product?.id}`;
+  const openModal = (event) => {
+    if (!modal || event.defaultPrevented) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    modal.open(product.id);
+  };
+
   return (
     <article className="it-product">
       <div className="it-product__media">
-        <Link to={`/product/${product?.id}`} aria-label={product?.title}>
+        <a href={href} onClick={openModal} aria-label={product?.title}>
           {image ? (
             <img src={image} alt={product?.title || ""} loading="lazy" />
           ) : (
@@ -44,13 +48,15 @@ export default function ProductCard({ product }) {
               <BagIcon />
             </span>
           )}
-        </Link>
-        <ButtonCartProductMini product={product} className="it-product__add">
-          <BagIcon />
-        </ButtonCartProductMini>
+        </a>
+        <div className="it-product__action">
+          <ButtonCartProductMini product={product} className="it-product__add">
+            <BagIcon />
+          </ButtonCartProductMini>
+        </div>
       </div>
       <h3 className="it-product__title">
-        <Link to={`/product/${product?.id}`}>{product?.title}</Link>
+        <a href={href} onClick={openModal}>{product?.title}</a>
       </h3>
       {weight && <p className="it-product__weight">{weight}</p>}
       <p className="it-product__price">
@@ -63,7 +69,7 @@ export default function ProductCard({ product }) {
 
 /** Сетка блюд. */
 export function ProductGrid({ category }) {
-  const items = productsOf(category);
+  const items = category?.products?.items ?? category?.products ?? [];
   if (!Array.isArray(items) || items.length === 0) return null;
 
   return (

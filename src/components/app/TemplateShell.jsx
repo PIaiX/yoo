@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { TEMPLATE_LAYOUTS } from "./template-maps.generated";
+import ScrollToTopOnNavigate from "./ScrollToTopOnNavigate";
 
 /**
  * Клиентская карта каркасов (сгенерирована).
@@ -15,6 +16,7 @@ export default function TemplateShell({ templateId, children }) {
   const Layout = TEMPLATE_LAYOUTS[templateId] || TEMPLATE_LAYOUTS.default;
   return (
     <Suspense fallback={null}>
+      <ScrollToTopOnNavigate />
       <Layout>{children}</Layout>
     </Suspense>
   );

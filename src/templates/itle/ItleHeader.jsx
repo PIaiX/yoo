@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { NotificationManager } from "react-notifications";
 import { getCount } from "@/helpers/all";
 import ItleDeliveryModal from "./ItleDeliveryModal";
@@ -68,6 +68,7 @@ const LogoutIcon = () => (
 );
 
 export default function ItleHeader() {
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showDelivery, setShowDelivery] = useState(false);
@@ -182,7 +183,12 @@ export default function ItleHeader() {
         </button>
 
         <nav className="it-nav" aria-label="Основная навигация">
-          <Link to="/categories" className="is-accent" onClick={closeAll}>
+          <Link
+            to="/categories"
+            className={pathname === "/categories" || pathname.startsWith("/category/") ? "is-active" : ""}
+            aria-current={pathname === "/categories" || pathname.startsWith("/category/") ? "page" : undefined}
+            onClick={closeAll}
+          >
             Меню
           </Link>
           <Link to="/interior" onClick={closeAll}>Интерьер</Link>

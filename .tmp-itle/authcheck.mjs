@@ -1,0 +1,35 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("http://localhost:3100/login")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map(); const cons = [];
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else if (m.method === "Runtime.consoleAPICalled") { cons.push((m.params.args||[]).map(a=>a.value||a.description||"").join(" ").slice(0,180)); } });
+const send = (method, params = {}, ms = 60000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout " + method)); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable"); await send("Runtime.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+await sleep(14000);
+let shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 82 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/auth-desktop.jpg", Buffer.from(shot.data, "base64"));
+const info = await send("Runtime.evaluate", { expression: `(() => ({ title: document.title, h1: document.querySelector('.auth-left h1')?.innerText, tabs: Array.from(document.querySelectorAll('.auth-tab')).map(b=>b.innerText), checks: document.querySelectorAll('.auth-check').length, inputs: Array.from(document.querySelectorAll('.auth-form input')).map(i=>i.type) }))()`, returnByValue: true });
+console.log(JSON.stringify(info.result.value, null, 1));
+// fill phone + checkboxes
+const setPhone = await send("Runtime.evaluate", { expression: `(() => { const input = document.querySelector('#auth-phone'); const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(input, '+7 (999) 999-99-99'); input.dispatchEvent(new Event('input', { bubbles: true })); document.querySelectorAll('.auth-check input').forEach(c => { c.click(); }); return input.value; })()`, returnByValue: true });
+console.log("phone:", setPhone.result.value);
+await sleep(500);
+const submit = await send("Runtime.evaluate", { expression: "(() => { const b = document.querySelector('.auth-submit'); b.click(); return true; })()", returnByValue: true });
+await sleep(5000);
+const after = await send("Runtime.evaluate", { expression: `(() => ({ step: !!document.querySelector('.auth-code, .auth-alt, .auth-call'), title: document.querySelector('.auth-card h2')?.innerText, sub: document.querySelector('.auth-sub')?.innerText, error: document.querySelector('.auth-alert')?.innerText }))()`, returnByValue: true });
+console.log("after submit:", JSON.stringify(after.result.value, null, 1));
+console.log("console:", cons.slice(-5));
+shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 82 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/auth-step2.jpg", Buffer.from(shot.data, "base64"));
+// mobile
+await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await send("Page.navigate", { url: "http://localhost:3100/login" });
+await sleep(9000);
+shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 76 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/auth-mobile.jpg", Buffer.from(shot.data, "base64"));
+ws.close();

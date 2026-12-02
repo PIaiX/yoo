@@ -7,13 +7,12 @@ import { Modal } from "react-bootstrap";
 import { NotificationManager } from "react-notifications";
 import {
   customPrice,
-  customWeight,
   groupByCategoryIdToArray,
   sortMain,
 } from "@/helpers/all";
 import { getProduct } from "@/services/product";
 import { updateCart } from "@/services/cart";
-import { mediaUrl } from "./lib";
+import { formatWeight, mediaUrl } from "./lib";
 
 const CloseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -26,14 +25,18 @@ const CloseIcon = () => (
  * (как и default-модалка), данные берёт из сервиса конструктора, кладёт
  * товар в корзину через updateCart — логика та же, что в ядре.
  */
-export default function ItleProductModal() {
+export default function ItleProductModal({
+  productId: outerId = null,
+  onClose = null,
+  onLoaded = null,
+} = {}) {
   const dispatch = useDispatch();
   const params = useParams();
   const { hash } = useLocation();
   const options = useSelector((state) => state.settings.options);
   const affiliate = useSelector((state) => state.affiliate.active);
 
-  const productId = params?.productId || (hash ? hash.slice(1) : null);
+  const productId = outerId || params?.productId || (hash ? hash.slice(1) : null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
@@ -74,13 +77,18 @@ export default function ItleProductModal() {
         });
         setSelected(initial);
         setData({ ...res, groups });
+        onLoaded?.(res);
       })
       .catch(() => setData(null))
       .finally(() => setLoading(false));
-  }, [productId, affiliate?.id, options?.multiBrand]);
+  }, [productId, affiliate?.id, options?.multiBrand, onLoaded]);
 
   const close = () => {
     setOpen(false);
+    if (onClose) {
+      onClose();
+      return;
+    }
     if (typeof window !== "undefined") {
       window.history.replaceState(null, null, window.location.origin + "/");
     }
@@ -145,9 +153,7 @@ export default function ItleProductModal() {
   if (!productId) return null;
 
   const image = mediaUrl(data?.medias, "product");
-  const weight = data?.energy?.weight
-    ? customWeight({ value: data.energy.weight, type: data.energy.weightType })
-    : null;
+  const weight = formatWeight(data?.energy?.weight, data?.energy?.weightType);
 
   return (
     <Modal

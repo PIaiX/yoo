@@ -85,28 +85,86 @@ export async function getCategoryById({
   categoryId,
   affiliateId,
   multiBrand,
+  allowGlobalFallback = true,
 } = {}) {
   const scope = await projectScoped(["categories", `category:${categoryId}`]);
 
-  const response = await apiGet(apiRoutes.CATEGORY_ONE, {
-    params: {
-      ...scope.params,
-      id: categoryId,
-      affiliateId: affiliateId ?? false,
-      multiBrand: multiBrand ?? false,
-      required: true,
-      viewCategories: false,
-      type: "site",
-    },
-    tags: scope.tags,
-    revalidate: DEFAULT_REVALIDATE,
-  });
+  const load = async (affiliate) => {
+    const response = await apiGet(apiRoutes.CATEGORY_ONE, {
+      params: {
+        ...scope.params,
+        id: categoryId,
+        affiliateId: affiliate ?? false,
+        multiBrand: multiBrand ?? false,
+        required: true,
+        viewCategories: false,
+        type: "site",
+      },
+      tags: scope.tags,
+      revalidate: DEFAULT_REVALIDATE,
+    });
 
-  if (response.status === 404 || response.status === 400) return NOT_FOUND;
-  if (!response.ok || !response.data) return null;
+    if (response.status === 404 || response.status === 400) return NOT_FOUND;
+    if (!response.ok || !response.data) return null;
 
-  const data = parseSafe(categorySchema, response.data, "category");
-  return data?.id ? data : NOT_FOUND;
+    const data = parseSafe(categorySchema, response.data, "category");
+    return data?.id ? data : NOT_FOUND;
+  };
+
+  const data = await load(affiliateId);
+
+  // У части тенантов ассортимент не привязан к филиалу: фильтр по affiliateId
+  // возвращает пустой список блюд. Тогда повторяем запрос без филиала — иначе
+  // страница категории и меню остаются без товаров.
+  if (
+    allowGlobalFallback &&
+    affiliateId &&
+    data &&
+    data !== NOT_FOUND &&
+    !categoryProducts(data).length
+  ) {
+    const global = await load(false);
+    if (global && global !== NOT_FOUND && categoryProducts(global).length) {
+      return global;
+    }
+  }
+
+  return data;
+}
+
+/** Товары категории: API отдаёт либо { items: [...] }, либо массив. */
+function categoryProducts(category) {
+  const products = category?.products;
+  if (Array.isArray(products)) return products;
+  if (Array.isArray(products?.items)) return products.items;
+  return [];
+}
+
+/**
+ * Категории для страницы-меню: список категорий + товары каждой.
+ * Пустые категории не отдаём — в меню попадают только разделы с блюдами.
+ */
+export async function getMenuCategories({ affiliateId, multiBrand } = {}) {
+  const list = await getCategoriesList();
+  if (!Array.isArray(list) || list.length === 0) return [];
+
+  const loaded = await Promise.all(
+    list.map(async (item) => {
+      try {
+        const category = await getCategoryById({
+          categoryId: item.id,
+          affiliateId,
+          multiBrand,
+        });
+        if (!category || category === NOT_FOUND) return null;
+        return categoryProducts(category).length > 0 ? category : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  return loaded.filter(Boolean);
 }
 
 export async function getProductById({ productId, affiliateId, multiBrand } = {}) {

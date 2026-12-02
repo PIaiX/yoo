@@ -2,6 +2,7 @@ import axios from "axios";
 import { apiRoutes, BASE_URL } from "../config/api";
 import { languageCode } from "../helpers/all";
 import store from "../store";
+import { resolveClientProjectName } from "../lib/project";
 
 /**
  * Клиент API. Исполняется и на сервере (при SSR клиентских компонентов),
@@ -131,6 +132,8 @@ api.interceptors.request.use(
 
     if (state?.settings?.ip) config.headers.ip = state.settings.ip;
     config.headers.versionapi = "v2";
+    const projectName = resolveClientProjectName();
+    if (projectName) config.headers.projectname = projectName;
     config.headers.device = JSON.stringify(device);
     config.headers.token = state?.settings?.token
       ? `API ${state.settings.token}`

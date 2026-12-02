@@ -1,0 +1,22 @@
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("https://itle.yoo-app.ru/?cb=71")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 60000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout " + method)); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(11000);
+const r = await send("Runtime.evaluate", { expression: `(() => {
+  const links = Array.from(document.querySelectorAll('link[rel*="icon"]')).map(l => ({ rel: l.rel, href: l.getAttribute('href'), type: l.type || null }));
+  const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
+  const bodyBg = getComputedStyle(document.body).backgroundColor;
+  const shellBg = getComputedStyle(document.querySelector('.it-shell')).backgroundColor;
+  const canvases = Array.from(document.querySelectorAll('canvas')).map(c => { const p = c.parentElement; const cs = getComputedStyle(p); return { parentStyle: p.getAttribute('style'), z: cs.zIndex, pos: cs.position, w: c.width, h: c.height }; });
+  return { links, htmlBg, bodyBg, shellBg, canvases };
+})()`, returnByValue: true });
+console.log(JSON.stringify(r.result.value, null, 1));
+ws.close();

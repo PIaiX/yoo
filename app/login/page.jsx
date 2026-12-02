@@ -1,5 +1,7 @@
-import Screen from "@/screens/auth/Registration";
+import Screen from "@/screens/auth/Login";
 import { pageMetadata } from "@/lib/server/page-meta";
+import { getDocuments } from "@/lib/server/content";
+import "@/assets/auth.css";
 
 export async function generateMetadata() {
   return pageMetadata("default", {
@@ -9,6 +11,7 @@ export async function generateMetadata() {
   });
 }
 
-export default function Page() {
-  return <Screen />;
+export default async function Page() {
+  const documents = await getDocuments().catch(() => null);
+  return <Screen documents={documents?.items ?? []} />;
 }

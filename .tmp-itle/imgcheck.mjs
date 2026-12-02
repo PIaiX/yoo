@@ -1,0 +1,11 @@
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("itle.yoo-app.ru/categories"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 30000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const r = await send("Runtime.evaluate", { expression: `(() => { const media = document.querySelector('.it-product__media'); const img = media.querySelector('img'); if (!img) return null; const cs = getComputedStyle(img); return { w: cs.width, h: cs.height, maxW: cs.maxWidth, maxH: cs.maxHeight, objectFit: cs.objectFit, imgClass: img.className, parentH: getComputedStyle(media).height, rect: [Math.round(img.getBoundingClientRect().width), Math.round(img.getBoundingClientRect().height)] }; })()`, returnByValue: true });
+console.log(JSON.stringify(r.result.value, null, 1));
+ws.close();

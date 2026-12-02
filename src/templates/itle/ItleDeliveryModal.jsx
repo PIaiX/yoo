@@ -152,7 +152,7 @@ export default function ItleDeliveryModal({ show, onClose }) {
 
           <div className="it-dmodal__city">
             <span>Ваш город</span>
-            {cities?.length > 0 ? (
+            {cities?.length > 1 ? (
               <select value={city?.id ?? ""} onChange={pickCity} aria-label="Город">
                 {cities.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -165,7 +165,7 @@ export default function ItleDeliveryModal({ show, onClose }) {
             )}
           </div>
 
-          {tab === "delivery" && (
+          {tab === "delivery" && addressList.length > 0 && (
             <Link
               to={isAuth ? "/account/addresses/add" : "/login"}
               className="it-dmodal__add"
