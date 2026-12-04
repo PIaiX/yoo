@@ -1,0 +1,17 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const pages = await (await fetch(base + "/json/list")).json();
+const t = pages.find(p => p.type === "page" && p.url.includes("test.yoo-app.ru"));
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 30000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+await sleep(800);
+const r = await send("Runtime.evaluate", { expression: `(() => { const el = document.elementFromPoint(200, 155); const el2 = document.elementFromPoint(300, 155); const h = document.querySelector('.mc__head'); const st = h ? getComputedStyle(h) : null; return { at200: el?.tagName + '.' + el?.className, at300: el2?.tagName + '.' + el2?.className, headZ: st?.zIndex, headPos: st?.position, headVis: st?.visibility, headOpacity: st?.opacity, headText: h?.innerText }; })()`, returnByValue: true });
+console.log(JSON.stringify(r.result.value, null, 1));
+const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 82 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/calendar-desktop2.jpg", Buffer.from(shot.data, "base64"));
+ws.close();

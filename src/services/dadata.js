@@ -60,7 +60,7 @@ const getDadataStreets = async ({
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        Authorization: "Token " + (token ?? DADATA_TOKEN),
+        Authorization: "Token " + (token || DADATA_TOKEN),
       },
     },
   );

@@ -81,6 +81,7 @@ export const KNOWN_WIDGETS = Object.freeze([
   "banners",
   "sales",
   "categories",
+  "menuCalendar",
 ]);
 
 /**

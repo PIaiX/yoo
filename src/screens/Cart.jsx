@@ -10,6 +10,7 @@ import { NotificationManager } from "react-notifications";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import CartItem from "../components/CartItem";
+import CalendarGroups, { splitCalendarItems } from "../components/CalendarGroups";
 import Empty from "../components/Empty";
 import EmptyCart from "../components/empty/cart";
 import Meta from "../components/Meta";
@@ -77,6 +78,7 @@ const Cart = () => {
   });
   const form = useWatch({ control });
   const count = getCount(cart);
+  const { regular: regularCartItems } = splitCalendarItems(cart || []);
 
   const dispatch = useDispatch();
 
@@ -443,11 +445,19 @@ const Cart = () => {
               {data?.loading ? (
                 <Loader mini height={150} />
               ) : (
-                <ul className="list-unstyled">
-                  {cart.map((e) => (
-                    <CartItem data={e} />
-                  ))}
-                </ul>
+                <>
+                  <CalendarGroups
+                    items={cart || []}
+                    renderItem={(e) => <CartItem data={{ ...e, noComment: true }} />}
+                  />
+                  {regularCartItems.length > 0 && (
+                    <ul className="list-unstyled">
+                      {regularCartItems.map((e) => (
+                        <CartItem data={e} key={e.id} />
+                      ))}
+                    </ul>
+                  )}
+                </>
               )}
             </Col>
             <Col xs={12} lg={4}>

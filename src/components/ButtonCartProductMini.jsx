@@ -86,6 +86,7 @@ const ButtonCartProductMini = memo(
                 code: res.code,
                 categoryId: res.categoryId,
                 comment: product?.comment ? product.comment : null,
+                calendar: product?.calendar ?? null,
                 medias:
                   !product?.medias?.length === 0 && res.medias?.length > 0
                     ? res.medias

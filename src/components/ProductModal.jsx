@@ -120,6 +120,8 @@ const ProductModal = memo((data) => {
         let productData = {
           loading: false,
           ...res,
+          calendar: data?.calendar ?? null,
+          comment: data?.comment ?? null,
           modifiers: modifiers,
           // recommends: recommends,
           cart: {

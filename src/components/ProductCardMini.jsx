@@ -68,7 +68,7 @@ const ProductCardMini = memo(({ data }) => {
           <h6 className="mb-2">
             <Link to={"/product/" + data?.id}>{data.title}</Link>
           </h6>
-          {data.energy.weight > 0 && (
+          {data?.energy?.weight > 0 && (
             <p className="text-muted d-none d-lg-block">
               2
               {customWeight({

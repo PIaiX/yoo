@@ -13,6 +13,7 @@ import WidgetAbout from "@/components/widget/WidgetAbout";
 import WidgetBanners from "@/components/widget/WidgetBanners";
 import WidgetBlogs from "@/components/widget/WidgetBlogs";
 import WidgetCategories from "@/components/widget/WidgetCategories";
+import MenuCalendarWidget from "@/components/widget/MenuCalendarWidget";
 import WidgetHello from "@/components/widget/WidgetHello";
 import WidgetPopular from "@/components/widget/WidgetPopular";
 import WidgetProjects from "@/components/widget/WidgetProjects";
@@ -41,6 +42,9 @@ const sharedWidgets = {
   banners: WidgetBanners,
   sales: WidgetSales,
   categories: WidgetCategories,
+  menuCalendar: MenuCalendarWidget,
+  calendar: MenuCalendarWidget,
+  menu_calendar: MenuCalendarWidget,
 };
 
 export default sharedWidgets;

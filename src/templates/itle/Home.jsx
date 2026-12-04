@@ -10,6 +10,7 @@ import HalalFood from "./sections/HalalFood";
 import Events from "./sections/Events";
 import Ratings from "./sections/Ratings";
 import Venues from "./sections/Venues";
+import MenuCalendarWidget from "@/components/widget/MenuCalendarWidget";
 
 /**
  * Главная ИТЛЕ по макету Figma.
@@ -31,6 +32,7 @@ export default function ItleHome({ initial = null } = {}) {
   const hero = byValue.hello || byValue.banners;
   const about = byValue.about;
   const menu = byValue.menu || byValue.categories;
+  const calendar = byValue.menuCalendar || byValue.calendar || byValue.menu_calendar;
   const blogs = byValue.blogs;
 
   return (
@@ -43,7 +45,11 @@ export default function ItleHome({ initial = null } = {}) {
       />
       <Halal title={about?.title} desc={about?.desc} />
       <Atmosphere />
-      <MenuBlock items={menu?.items} categories={catalog?.categories} />
+      {calendar ? (
+        <MenuCalendarWidget title={calendar.title} />
+      ) : (
+        <MenuBlock items={menu?.items} categories={catalog?.categories} />
+      )}
       <HalalFood />
       <Events items={blogs?.items} />
       <Ratings />

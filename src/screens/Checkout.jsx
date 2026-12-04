@@ -16,6 +16,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import CartItem from "../components/CartItem";
 import CheckoutProduct from "../components/CheckoutProduct";
+import CalendarGroups, { splitCalendarItems } from "../components/CalendarGroups";
 import Empty from "../components/Empty";
 import EmptyAuth from "../components/empty/auth";
 import EmptyCart from "../components/empty/cart";
@@ -109,6 +110,7 @@ const Checkout = () => {
   const isAuth = useSelector((state) => state.auth.isAuth);
   const user = useSelector((state) => state.auth.user);
   const cart = useSelector((state) => state.cart.items);
+  const { regular: regularCartItems } = splitCalendarItems(cart || []);
   const checking = useSelector((state) => state.cart.checking);
   const promo = useSelector((state) => state.cart?.promo);
   const zone = useSelector((state) => state.cart?.zone);
@@ -1186,9 +1188,19 @@ const Checkout = () => {
                 <div className="cart-box mb-4">
                   <h6>{t("Ваш заказ")}</h6>
 
-                  <ul className="list-unstyled">
-                    <CartItems items={cart} />
-                  </ul>
+                  <CalendarGroups
+                    items={cart || []}
+                    renderItem={(e) => <CheckoutProduct data={e} />}
+                  />
+                  {regularCartItems.length > 0 && (
+                    <ul className="list-unstyled">
+                      {regularCartItems.map((e) => (
+                        <li key={e.id} className="mb-2">
+                          <CheckoutProduct data={e} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 {user?.point > 0 && profilePointVisible && (
                   <div className="cart-box px-3 mb-4 d-flex flex-row align-items-center justify-content-between">
@@ -1493,8 +1505,22 @@ const Checkout = () => {
                 </div>
                 <p className="fw-7 px-md-3">Товары</p>
                 <div className="mb-3">
-                  {cart.map((item) => (
+                  <CalendarGroups
+                    items={cart || []}
+                    renderItem={(item) => (
+                      <CartItem
+                        data={{
+                          ...item,
+                          themeProduct: 0,
+                          noCount: true,
+                          noComment: true,
+                        }}
+                      />
+                    )}
+                  />
+                  {regularCartItems.map((item) => (
                     <CartItem
+                      key={item.id}
                       data={{
                         ...item,
                         themeProduct: 0,

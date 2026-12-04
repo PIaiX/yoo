@@ -22,7 +22,8 @@ const makeSelectIsCart = () =>
           cartItem?.cart?.modifiers,
           product?.cart?.modifiers
         ) &&
-        isEqual(cartItem?.cart?.additions, product?.cart?.additions)
+        isEqual(cartItem?.cart?.additions, product?.cart?.additions) &&
+        isEqual(cartItem?.calendar ?? null, product?.calendar ?? null)
       );
     });
   });

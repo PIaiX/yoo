@@ -385,6 +385,9 @@ const keyGenerator = (data) => {
   if (data?.cart?.additions?.length > 0) {
     key += data.cart.additions.map((e) => e.id).join("_");
   }
+  if (data?.calendar?.date) {
+    key += `_${data.calendar.date}_${data.calendar.meal || ""}`;
+  }
   return key;
 };
 

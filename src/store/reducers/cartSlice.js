@@ -55,7 +55,8 @@ const cartSlice = createSlice({
       const itemIndex = state.items.findIndex((cartItem) =>
         cartItem?.id === payload?.id &&
         isEqual(cartItem?.cart?.modifiers, payload?.cart?.modifiers) &&
-        isEqual(cartItem?.cart?.additions, payload?.cart?.additions)
+        isEqual(cartItem?.cart?.additions, payload?.cart?.additions) &&
+        isEqual(cartItem?.calendar ?? null, payload?.calendar ?? null)
       );
 
       if (itemIndex !== -1) {

@@ -1,0 +1,17 @@
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("http://localhost:3100/")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map(); const errs = [];
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else if (m.method === "Runtime.exceptionThrown") errs.push((m.params.exceptionDetails.exception?.description||"").slice(0,140)); });
+const send = (method, params = {}, ms = 90000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Network.enable");
+await send("Network.setCookie", { name: "__template", value: "demo-override", domain: "localhost", path: "/" });
+await send("Page.navigate", { url: "http://localhost:3100/?cb=default1" });
+await sleep(20000);
+const info = await send("Runtime.evaluate", { expression: "({ template: document.documentElement.dataset.template, mc: !!document.querySelector('.mc'), days: document.querySelectorAll('.mc__day').length, meals: Array.from(document.querySelectorAll('.mc__meal')).map(b=>b.innerText.trim()), cards: document.querySelectorAll('.mc__card').length, title: document.querySelector('.mc__section-title')?.innerText })", returnByValue: true });
+console.log(JSON.stringify(info.result.value, null, 1));
+console.log("errors:", errs.slice(0,2));
+ws.close();

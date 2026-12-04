@@ -5,7 +5,9 @@ const DADATA_URL_STREET =
   "https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address";
 const DADATA_URL_GEO =
   "https://suggestions.dadata.ru/suggestions/api/4_1/rs/geolocate/address";
-const DADATA_TOKEN = process.env.NEXT_PUBLIC_DADATA_TOKEN || "";
+const DADATA_TOKEN =
+  process.env.NEXT_PUBLIC_DADATA_TOKEN ||
+  "4d27eca79bad502b4b7c7691d0bdf9116618806a";
 const FILE_BASE_URL = process.env.FILE_BASE_URL || `${BASE_URL}/file`;
 
 /**
@@ -112,6 +114,7 @@ const apiRoutes = {
 
   // Document
   DOCUMENTS: "/document",
+  CALENDAR: "/calendar",
   DOCUMENT: "/document/one",
 };
 

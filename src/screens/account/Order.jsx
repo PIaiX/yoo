@@ -10,6 +10,7 @@ import { Link, useParams } from "react-router-dom";
 import Empty from "../../components/Empty";
 import EmptyOrders from "../../components/empty/orders";
 import OrderItem from "../../components/OrderItem";
+import CalendarGroups, { splitCalendarItems } from "../../components/CalendarGroups";
 import Status from "../../components/Status";
 import Loader from "../../components/utils/Loader";
 import { customPrice, deliveryData, paymentData } from "../../helpers/all";
@@ -80,14 +81,23 @@ const Order = () => {
 
       <Row>
         <Col lg={8} className="mb-4 mb-lg-0">
-          <ul className="order-list">
-            {order.item?.products?.length > 0 &&
-              order.item?.products.map((e) => (
-                <li>
-                  <OrderItem data={e} />
-                </li>
-              ))}
-          </ul>
+          <CalendarGroups
+            items={order.item?.products || []}
+            renderItem={(e) => <OrderItem data={e} />}
+          />
+          {(() => {
+            const { regular } = splitCalendarItems(order.item?.products || []);
+            if (regular.length === 0) return null;
+            return (
+              <ul className="order-list">
+                {regular.map((e) => (
+                  <li key={e.id}>
+                    <OrderItem data={e} />
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
         </Col>
         <Col lg={4}>
           <div className="order-summary">
