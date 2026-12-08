@@ -115,6 +115,7 @@ const apiRoutes = {
   // Document
   DOCUMENTS: "/document",
   CALENDAR: "/calendar",
+  ANALYTICS: "/analytics/collect",
   DOCUMENT: "/document/one",
 };
 

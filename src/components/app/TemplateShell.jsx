@@ -3,6 +3,8 @@
 import { Suspense } from "react";
 import { TEMPLATE_LAYOUTS } from "./template-maps.generated";
 import ScrollToTopOnNavigate from "./ScrollToTopOnNavigate";
+import AnalyticsTracker from "./AnalyticsTracker";
+import NewYearDecor from "./NewYearDecor";
 
 /**
  * Клиентская карта каркасов (сгенерирована).
@@ -17,6 +19,8 @@ export default function TemplateShell({ templateId, children }) {
   return (
     <Suspense fallback={null}>
       <ScrollToTopOnNavigate />
+      <AnalyticsTracker />
+      <NewYearDecor />
       <Layout>{children}</Layout>
     </Suspense>
   );

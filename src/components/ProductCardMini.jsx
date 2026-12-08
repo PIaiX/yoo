@@ -60,13 +60,13 @@ const ProductCardMini = memo(({ data }) => {
 
   return (
     <figure className="product-card-mini">
-      <Link to={"/product/" + data?.id}>
+      <Link to={"/product/" + data?.id} className={data?.medias?.length ? "has-image" : undefined}>
         <LazyLoadImage src={image} alt={data.title} loading="lazy" />
       </Link>
       <figcaption>
         <div>
           <h6 className="mb-2">
-            <Link to={"/product/" + data?.id}>{data.title}</Link>
+            <Link to={"/product/" + data?.id} className={data?.medias?.length ? "has-image" : undefined}>{data.title}</Link>
           </h6>
           {data?.energy?.weight > 0 && (
             <p className="text-muted d-none d-lg-block">

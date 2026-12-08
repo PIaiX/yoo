@@ -65,7 +65,8 @@ const ProductCard = memo(({ data, onLoad }) => {
               (options?.themeProductImageSize ? " product-img-contain" : "") +
               (Array.isArray(data?.medias) && data?.medias?.length > 1
                 ? " no-hover"
-                : "")
+                : "") +
+              (data?.medias?.length > 0 ? " has-image" : "")
             }
           >
             <a onClick={() => onLoad(data)}>
@@ -249,7 +250,8 @@ const ProductCard = memo(({ data, onLoad }) => {
           (options?.themeProductImageSize ? " product-img-contain" : "") +
           (Array.isArray(data?.medias) && data?.medias?.length > 1
             ? " no-hover"
-            : "")
+            : "") +
+          (data?.medias?.length > 0 ? " has-image" : "")
         }
       >
         <a onClick={() => onLoad(data)}>

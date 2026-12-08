@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, lazy, useCallback } from "react";
+import { Suspense, lazy, useCallback, useEffect } from "react";
 import { Modal } from "react-bootstrap";
 import ButtonClose from "@/components/utils/ButtonClose";
 import Loader from "@/components/utils/Loader";
+import { trackProduct } from "@/lib/analytics/client";
 
 const ProductModal = lazy(() => import("@/components/ProductModal"));
 
@@ -31,6 +32,12 @@ export default function ProductModalHost({
       data: false,
     }));
   }, [setProduct]);
+
+  useEffect(() => {
+    if (product?.show && product?.data?.id) {
+      trackProduct(product.data);
+    }
+  }, [product?.show, product?.data?.id]);
 
   if (!product?.show) return null;
 

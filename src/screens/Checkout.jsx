@@ -17,6 +17,7 @@ import { Link, useNavigate } from "react-router-dom";
 import CartItem from "../components/CartItem";
 import CheckoutProduct from "../components/CheckoutProduct";
 import CalendarGroups, { splitCalendarItems } from "../components/CalendarGroups";
+import { trackOrder } from "@/lib/analytics/client";
 import Empty from "../components/Empty";
 import EmptyAuth from "../components/empty/auth";
 import EmptyCart from "../components/empty/cart";
@@ -591,6 +592,13 @@ const Checkout = () => {
           }
 
           setEnd(response?.data);
+
+          trackOrder({
+            orderId: response?.data?.id || response?.data?.uid,
+            value: total,
+            currency: "RUB",
+            props: { items: Array.isArray(cart) ? cart.length : 0 },
+          });
 
           if (response?.data?.link) {
             return window.location.replace(response.data.link);

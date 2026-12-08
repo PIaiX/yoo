@@ -54,7 +54,7 @@ export default function ItleDock() {
       <Link to="/venues" aria-label="Адреса">
         <PinIcon />
       </Link>
-      <Link to={isAuth ? "/account" : "/login"} aria-label="Профиль">
+      <Link to={isAuth ? "/account" : "/login"} aria-label="Профиль" className="it-dock__user">
         <UserIcon />
       </Link>
     </nav>

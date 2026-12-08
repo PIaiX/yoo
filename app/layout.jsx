@@ -6,6 +6,7 @@ import "react-lazy-load-image-component/src/effects/blur.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "@/assets/style.min.css";
 import "@/assets/ui.css";
+import "@/assets/newyear.css";
 
 import { cookies } from "next/headers";
 import "@/helpers/moment-setup";

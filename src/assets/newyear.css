@@ -1,0 +1,89 @@
+/* Точечные новогодние украшения (только в сезон: html.is-ny) */
+
+/* Шапка Деда Мороза у иконки профиля */
+html.is-ny .hdr-profile,
+html.is-ny .it-user,
+html.is-ny .it-dock__user,
+html.is-ny .mobile-dock a[href="/account"],
+html.is-ny .mobile-dock a[href="/login"] {
+  position: relative;
+}
+
+html.is-ny .hdr-profile::after,
+html.is-ny .it-user::after,
+html.is-ny .it-dock__user::after,
+html.is-ny .mobile-dock a[href="/account"]::after,
+html.is-ny .mobile-dock a[href="/login"]::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  right: auto;
+  width: 22px;
+  height: 19px;
+  background: url("/imgs/cap.png") center / contain no-repeat;
+  transform: translateX(-50%) rotate(-8deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.2s ease;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+html.is-ny .hdr-profile:hover::after,
+html.is-ny .it-user:hover::after,
+html.is-ny .it-dock__user:hover::after,
+html.is-ny .mobile-dock a[href="/account"]:hover::after,
+html.is-ny .mobile-dock a[href="/login"]:hover::after {
+  transform: translateX(-50%) translateY(-3px) rotate(-14deg);
+}
+
+html.is-ny .it-user::after {
+  width: 25px;
+  height: 21px;
+  top: -13px;
+}
+
+html.is-ny .it-dock__user::after,
+html.is-ny .mobile-dock a[href="/account"]::after,
+html.is-ny .mobile-dock a[href="/login"]::after {
+  width: 17px;
+  height: 14px;
+  top: -9px;
+}
+
+/* Морозная кромка снизу на фото товара */
+html.is-ny .product .product-img.has-image,
+html.is-ny .product-card-mini > a.has-image,
+html.is-ny .it-product__media.has-image {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+html.is-ny .product .product-img.has-image::after,
+html.is-ny .product-card-mini > a.has-image::after,
+html.is-ny .it-product__media.has-image::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 23%;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background: url("/imgs/frost-overlay.png") bottom center / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to top, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 58%, transparent 100%);
+  opacity: 0.58;
+}
+
+@media (max-width: 768px) {
+  html.is-ny .product .product-img.has-image::after,
+  html.is-ny .product-card-mini > a.has-image::after,
+  html.is-ny .it-product__media.has-image::after {
+    height: 21%;
+  }
+}

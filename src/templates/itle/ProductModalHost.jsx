@@ -10,6 +10,7 @@ import {
 } from "react";
 import ItleProductModal from "./ItleProductModal";
 import { BRAND } from "./lib";
+import { trackProduct } from "@/lib/analytics/client";
 
 const ProductModalContext = createContext(null);
 
@@ -64,6 +65,7 @@ export default function ItleProductModalHost({ children }) {
     if (typeof document !== "undefined" && product?.title) {
       document.title = `${product.title} — ${BRAND}`;
     }
+    trackProduct(product);
   }, []);
 
   return (

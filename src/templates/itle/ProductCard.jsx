@@ -39,7 +39,7 @@ export default function ProductCard({ product }) {
 
   return (
     <article className="it-product">
-      <div className="it-product__media">
+      <div className={`it-product__media${image ? " has-image" : ""}`}>
         <a href={href} onClick={openModal} aria-label={product?.title}>
           {image ? (
             <img src={image} alt={product?.title || ""} loading="lazy" />

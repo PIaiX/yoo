@@ -11,6 +11,7 @@ import Input from "../components/utils/Input";
 import Loader from "../components/utils/Loader";
 import useDebounce from "../hooks/useDebounce";
 import { getSearch } from "../services/search";
+import { trackEvent } from "@/lib/analytics/client";
 import { useTranslation } from "react-i18next";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
@@ -54,8 +55,15 @@ const Search = () => {
         view: multiBrand,
       })
         .then(
-          (res) =>
-            res.search && setSearch({ loading: false, items: res.search })
+          (res) => {
+            if (res.search) {
+              setSearch({ loading: false, items: res.search });
+            }
+            trackEvent("search", {
+              query: String(searchEvent || "").slice(0, 100),
+              results: Array.isArray(res?.search) ? res.search.length : 0,
+            });
+          }
         )
         .catch(() => setSearch({ ...search, loading: false }));
     }

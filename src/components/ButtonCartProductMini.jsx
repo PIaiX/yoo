@@ -8,6 +8,7 @@ import { isCart } from "../hooks/useCart";
 import { updateCart } from "../services/cart";
 import { getProduct } from "../services/product";
 import CountInput from "./utils/CountInput";
+import { trackEvent } from "@/lib/analytics/client";
 
 const ButtonCartProductMini = memo(
   ({ product, isValid = true, onLoad, className, children }) => {
@@ -104,6 +105,12 @@ const ButtonCartProductMini = memo(
               };
 
               dispatch(updateCart(newProduct));
+              trackEvent("add_to_cart", {
+                productId: newProduct.id,
+                title: newProduct.title,
+                price: Number(newProduct.price) || 0,
+                count: newProduct.cart?.count || 1,
+              });
               NotificationManager.success(
                 t("Товар успешно добавлен в корзину")
               );

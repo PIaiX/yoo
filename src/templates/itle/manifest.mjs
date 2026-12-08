@@ -1,7 +1,7 @@
 export default {
   id: "itle",
   name: "ИТЛЕ — стейк-кафе",
-  version: "3.9.0",
+  version: "3.10.9",
   contractVersion: 1,
   extends: null,
   status: "active",

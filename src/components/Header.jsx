@@ -749,6 +749,7 @@ const Header = memo(() => {
                       : "/login"
                   }
                   aria-label={t("Профиль")}
+                  className="hdr-profile"
                 >
                   <HiOutlineUserCircle size={22} />
                   {notification?.message > 0 || notification?.order > 0 ? (
