@@ -32,7 +32,7 @@ export default function InteriorScreen() {
               <Link
                 className="it-interior-card"
                 key={affiliate?.id ?? index}
-                to={affiliate?.id ? `/venues/${affiliate.id}` : "/venues"}
+                to={affiliate?.id ? `/venues/${affiliate.alias || affiliate.id}` : "/venues"}
               >
                 <img src={IMG.interior[index % IMG.interior.length]} alt="" />
                 <span className="it-interior-card__shade" />

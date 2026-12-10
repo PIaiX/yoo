@@ -10,8 +10,8 @@
   --it-bg-2: #141414;
   --it-surface: #171717;
   --it-surface-2: #1c1c1c;
-  --it-red: #c91100;
-  --it-red-bright: #e01b0b;
+  --it-red: var(--main-color, #c91100);
+  --it-red-bright: color-mix(in srgb, var(--main-color, #c91100) 82%, #fff);
   --it-white: #ffffff;
   --it-muted: #9a9a9a;
   --it-line: rgba(255, 255, 255, 0.12);
@@ -698,7 +698,7 @@
   justify-content: center;
   transform: rotate(45deg);
   border-radius: 14px;
-  background: linear-gradient(135deg, #e2601b, #c91100);
+  background: linear-gradient(135deg, var(--it-red-bright), var(--it-red));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 

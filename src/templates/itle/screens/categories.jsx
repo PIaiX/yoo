@@ -224,7 +224,7 @@ export default function CategoriesScreen({ initial = null } = {}) {
                 >
                   <div className="it-menu-section__head">
                     <h2 className="it-h it-h--lg">{category.title}</h2>
-                    <Link className="it-more" to={`/category/${category.id}`}>
+                    <Link className="it-more" to={`/category/${category.alias || category.id}`}>
                       Раздел целиком <i>›</i>
                     </Link>
                   </div>

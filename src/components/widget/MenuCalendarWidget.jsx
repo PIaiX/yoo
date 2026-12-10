@@ -92,22 +92,8 @@ const Arrow = ({ direction }) => (
 );
 
 const Skeleton = () => (
-  <div className="mc-skeleton" aria-hidden="true">
-    <div className="mc-skeleton__days">
-      {Array.from({ length: 7 }).map((_, index) => (
-        <span key={index} />
-      ))}
-    </div>
-    <div className="mc-skeleton__meals">
-      {Array.from({ length: 4 }).map((_, index) => (
-        <span key={index} />
-      ))}
-    </div>
-    <div className="mc-skeleton__grid">
-      {Array.from({ length: 4 }).map((_, index) => (
-        <div key={index} className="mc-skeleton__card" />
-      ))}
-    </div>
+  <div className="mc__loading" role="status" aria-label="Загрузка меню">
+    <span className="route-loading__spinner" />
   </div>
 );
 
@@ -359,7 +345,18 @@ export default function MenuCalendarWidget({ title = null } = {}) {
               <Row xs={2} md={3} xl={4} className="g-3 g-sm-4 mc__grid">
                 {dishes.map((item) => (
                   <Col key={`${item.__meal?.key || "meal"}-${item.id}`}>
-                    <div className={`mc__card-wrap${item.__closed ? " is-closed" : ""}`}>
+                    <div
+                      className={`mc__card-wrap${item.__closed ? " is-closed" : ""}`}
+                      onClick={(event) => {
+                        if (event.target.closest("button")) return;
+                        if (event.target.closest("a[href]")) return;
+                        setProduct({
+                          show: true,
+                          loading: false,
+                          data: enrich(item),
+                        });
+                      }}
+                    >
                       {item.__meal ? (
                         <span className="mc__badge" style={{ borderColor: item.__meal.color }}>
                           <i style={{ background: item.__meal.color }} />

@@ -100,7 +100,7 @@ export default function VenuesScreen() {
                     </a>
                     <Link
                       className="it-btn it-btn--outline"
-                      to={affiliate?.id ? `/venues/${affiliate.id}` : "/venues"}
+                      to={affiliate?.id ? `/venues/${affiliate.alias || affiliate.id}` : "/venues"}
                     >
                       Смотреть интерьер
                     </Link>

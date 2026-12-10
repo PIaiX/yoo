@@ -82,7 +82,7 @@ export async function productJsonLd({ product, options, affiliate }) {
     },
     offers: {
       "@type": "Offer",
-      url: `${base}/product/${product.id}`,
+      url: `${base}/product/${product.alias || product.id}`,
       priceCurrency: "RUB",
       price: Number.isFinite(price) ? price.toFixed(2) : "0.00",
       availability:
@@ -101,7 +101,7 @@ export async function offerJsonLd({ sale }) {
     "@type": "Offer",
     name: sale.title,
     description: sale.desc || sale.title,
-    url: `${base}/promo/${sale.id}`,
+    url: `${base}/promo/${sale.alias || sale.id}`,
     image: await mediaUrl(sale.medias, "sale"),
     availability: "https://schema.org/InStock",
     priceCurrency: "RUB",
@@ -119,8 +119,8 @@ export async function articleJsonLd({ blog, options, affiliate }) {
       .replace(/<[^>]+>/g, " ")
       .slice(0, 300),
     image: await mediaUrl(blog.media, "blog"),
-    url: `${base}/blog/${blog.id}`,
-    mainEntityOfPage: { "@type": "WebPage", "@id": `${base}/blog/${blog.id}` },
+    url: `${base}/blog/${blog.alias || blog.id}`,
+    mainEntityOfPage: { "@type": "WebPage", "@id": `${base}/blog/${blog.alias || blog.id}` },
     author: {
       "@type": "Organization",
       name: affiliate?.title || options?.title || "YooApp",

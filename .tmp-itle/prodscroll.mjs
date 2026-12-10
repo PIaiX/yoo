@@ -1,0 +1,30 @@
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("https://dostapushkin.yoo-app.ru/?cb=prodscroll")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 90000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+await sleep(14000);
+// scroll to first product mini
+await send("Runtime.evaluate", { expression: "document.querySelector('.product-card-mini')?.scrollIntoView({block:'center'})" });
+await sleep(600);
+const before = await send("Runtime.evaluate", { expression: "(() => { const a=document.querySelector('.product-card-mini a[href*=\"/product/\"]'); return { y: Math.round(window.scrollY), href: a?.getAttribute('href') }; })()", returnByValue: true });
+console.log("before:", JSON.stringify(before.result.value));
+await send("Runtime.evaluate", { expression: "document.querySelector('.product-card-mini a[href*=\"/product/\"]')?.click()" });
+await sleep(3500);
+const after = await send("Runtime.evaluate", { expression: "({ path: location.pathname, y: Math.round(window.scrollY), modal: !!document.querySelector('.product-modal .modal, .modal.show'), title: document.title })", returnByValue: true });
+console.log("after:", JSON.stringify(after.result.value));
+// close modal & navigate to a category page to test scroll reset
+await send("Runtime.evaluate", { expression: "document.querySelector('.product-modal .btn-close, .modal .btn-close')?.click()" });
+await sleep(800);
+await send("Runtime.evaluate", { expression: "window.scrollTo(0, 1200)" });
+await sleep(300);
+await send("Page.navigate", { url: "https://dostapushkin.yoo-app.ru/categories?cb=scrollreset" });
+await sleep(8000);
+console.log("nav scroll:", (await send("Runtime.evaluate", { expression: "({ y: Math.round(window.scrollY), fade: !!document.querySelector('.page-transition') })", returnByValue: true })).result.value);
+ws.close();

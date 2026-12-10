@@ -59,7 +59,7 @@ export default function Menu({ title, items = [] }) {
               ))}
             </div>
             {category.products.length > 4 && (
-              <Link className="it-more" to={`/category/${category.id}`}>
+              <Link className="it-more" to={`/category/${category.alias || category.id}`}>
                 <img src="/itle/icons/caret-right.svg" alt="" />
                 Показать все
               </Link>

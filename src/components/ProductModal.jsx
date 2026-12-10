@@ -85,7 +85,7 @@ const ProductModal = memo((data) => {
     window.history.replaceState(
       null,
       null,
-      window.location.origin + "/product/" + productId
+      window.location.origin + "/product/" + (product?.alias || productId)
     );
 
     getProduct({

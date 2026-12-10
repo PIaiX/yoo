@@ -32,7 +32,7 @@ export const splitCalendarItems = (items = []) => {
         key: mealKey,
         title: item.calendar.mealTitle || "Меню",
         time: item.calendar.time || "",
-        color: item.calendar.color || "#c91100",
+        color: item.calendar.color || "var(--main-color, #c91100)",
         items: [],
       };
       day.meals.push(meal);

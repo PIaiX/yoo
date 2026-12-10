@@ -13,7 +13,7 @@ export default function Banners({ items = [], title }) {
           const image =
             mediaUrl(item?.medias, "sale") ||
             (index === 0 ? IMG.menuClassic || IMG.halal360 : IMG.halalFood);
-          const to = item?.options?.link || (item?.id ? `/promo/${item.id}` : "/promo");
+          const to = item?.options?.link || (item?.id ? `/promo/${item.alias || item.id}` : "/promo");
           return (
             <Link className="it-promo__card" to={to} key={item?.id ?? index}>
               <img src={image} alt={item?.title || title || "Акция"} loading="lazy" />

@@ -33,7 +33,7 @@ export default function PromoScreen({ initial = null } = {}) {
                 mediaUrl(sale.medias ?? sale.media, "sale", "full") ||
                 FALLBACK[index % FALLBACK.length];
               return (
-                <Link className="it-sale-card" key={sale.id} to={`/promo/${sale.id}`}>
+                <Link className="it-sale-card" key={sale.id} to={`/promo/${sale.alias || sale.id}`}>
                   <img src={image} alt={sale.title} loading="lazy" />
                   <span className="it-sale-card__shade" />
                   <div className="it-sale-card__body">

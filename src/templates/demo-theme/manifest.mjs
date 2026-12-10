@@ -17,8 +17,6 @@ export default {
     colorTextTitle: "#171429",
     colorTextSubtitle: "#5b5675",
     tokens: {
-      "--demo-accent": "#6d4aff",
-      "--demo-accent-soft": "#efecff",
       "--demo-radius": "20px",
     },
   },

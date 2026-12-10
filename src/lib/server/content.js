@@ -16,6 +16,7 @@ import {
 } from "@/lib/schemas";
 import { apiGet, DEFAULT_REVALIDATE } from "./api";
 import { getProjectName } from "./site";
+import { saveHomeLayout } from "./homeLayout";
 
 /**
  * Маркер «бэкенд ответил 404»: страница превращает его в HTTP 404 через notFound(),
@@ -54,15 +55,29 @@ export async function getHome({ affiliateId, multiBrand } = {}) {
       type: "site",
     },
     tags: scope.tags,
-    revalidate: DEFAULT_REVALIDATE,
+    // Каркас главной должен обновляться вслед за админкой, но не чаще,
+    // чем нужно для быстрой первой отрисовки.
+    revalidate: Number(process.env.HOME_REVALIDATE_SECONDS || 60),
   });
 
   if (response.status === 404) return null;
   if (!response.ok || !response.data) return null;
 
   const data = parseSafe(homeSchema, response.data, "home");
+  const widgets = (data?.widgets ?? []).filter(
+    (widget) => widget?.status !== false
+  );
+
+  // Запоминаем структуру виджетов — при следующем запросе сразу рисуем
+  // рамки блоков, пока грузятся товары и цены.
+  saveHomeLayout({
+    projectName: scope.projectName,
+    affiliateId,
+    widgets,
+  });
+
   return {
-    widgets: (data?.widgets ?? []).filter((widget) => widget?.status !== false),
+    widgets,
     categories: data?.categories ?? [],
   };
 }

@@ -51,7 +51,7 @@ const ButtonCart = memo(
               !cart &&
               (res?.modifiers?.length > 0 || res?.additions?.length > 0)
             ) {
-              return navigate("/product/" + product.id, res);
+              return navigate("/product/" + (product.alias || product.id), res);
             }
 
             const modifiers =
@@ -171,7 +171,7 @@ const ButtonCart = memo(
           product?.cart?.data?.modifiers?.length > 0
             ? onPress(1)
             : product?.modifiers?.length > 0 && !full
-            ? navigate("/product/" + product.id, product)
+            ? navigate("/product/" + (product.alias || product.id), product)
             : onPress(1)
         }
         type="button"

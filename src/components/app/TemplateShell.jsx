@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import DefaultLayout from "@/templates/default/Layout";
 import { TEMPLATE_LAYOUTS } from "./template-maps.generated";
 import ScrollToTopOnNavigate from "./ScrollToTopOnNavigate";
 import AnalyticsTracker from "./AnalyticsTracker";
@@ -9,15 +10,25 @@ import NewYearDecor from "./NewYearDecor";
 /**
  * Клиентская карта каркасов (сгенерирована).
  *
- * lazy, а не next/dynamic: next/dynamic с SSR-режимом заставляет Next
- * прелоадить чанки ВСЕХ записей карты, и тенант грузит JS чужих шаблонов.
- * lazy загружает только реально отрендеренный компонент (проверено
- * сетевым логом: у ИТЛЕ запрашивается только tpl-itle).
+ * default-каркас подключён напрямую, чтобы шапка/подвал попадали в SSR.
+ * Для остальных шаблонов lazy-чанк, а на время загрузки показываем
+ * минимальный каркас, а не пустой экран.
  */
 export default function TemplateShell({ templateId, children }) {
-  const Layout = TEMPLATE_LAYOUTS[templateId] || TEMPLATE_LAYOUTS.default;
+  const Layout =
+    templateId === "default"
+      ? DefaultLayout
+      : TEMPLATE_LAYOUTS[templateId] || DefaultLayout;
+
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="shell-fallback">
+          <div className="shell-fallback__header skeleton-shimmer" />
+          <main className="shell-fallback__main">{children}</main>
+        </div>
+      }
+    >
       <ScrollToTopOnNavigate />
       <AnalyticsTracker />
       <NewYearDecor />

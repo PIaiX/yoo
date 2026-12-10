@@ -102,12 +102,39 @@ const AppBootstrap = () => {
     document.documentElement.setAttribute("data-bs-theme", theme);
   }, [options?.themeType]);
 
+  const hexToRgb = (value) => {
+    const hex = String(value || "").trim().replace(/^#/, "");
+    if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return null;
+    const full =
+      hex.length === 3
+        ? hex.split("").map((char) => char + char).join("")
+        : hex;
+    return [
+      parseInt(full.slice(0, 2), 16),
+      parseInt(full.slice(2, 4), 16),
+      parseInt(full.slice(4, 6), 16),
+    ].join(", ");
+  };
+
   const updateColor = (values) => {
     if (typeof document === "undefined" || !values?.colorMain) return;
-    values.colorMain && setCssColor("--main-color", values.colorMain);
-    values.colorMain &&
-      setCssColor("--main-color-outline", convertColor(values.colorMain, 0.1));
-    values.colorBtn && setCssColor("--main-color-btn", values.colorBtn);
+    const main = values.colorMain;
+    setCssColor("--main-color", main);
+    setCssColor("--main-color-outline", convertColor(main, 0.1));
+
+    // Bootstrap-компоненты и ссылки — тоже цвет бренда.
+    setCssColor("--bs-primary", main);
+    setCssColor("--bs-link-color", main);
+    setCssColor("--bs-link-hover-color", main);
+    const rgb = hexToRgb(main);
+    if (rgb) {
+      setCssColor("--bs-primary-rgb", rgb);
+      setCssColor("--bs-link-color-rgb", rgb);
+      setCssColor("--bs-link-hover-color-rgb", rgb);
+    }
+
+    // Если отдельный цвет кнопки не задан, кнопки следуют основному.
+    setCssColor("--main-color-btn", values.colorBtn || main);
     values.colorText && setCssColor("--main-color-text", values.colorText);
     values.colorTextTitle &&
       setCssColor("--main-color-text-title", values.colorTextTitle);

@@ -39,7 +39,7 @@ export const Link = forwardRef(function Link(
   ref
 ) {
   return (
-    <NextLink ref={ref} href={normalizeHref(to ?? href)} replace={replace} {...rest}>
+    <NextLink ref={ref} href={normalizeHref(to ?? href)} replace={replace} scroll={false} {...rest}>
       {children}
     </NextLink>
   );
@@ -100,7 +100,7 @@ export function useSearchParams() {
           ? next.toString()
           : new URLSearchParams(next ?? {}).toString();
       const url = search ? `${pathname}?${search}` : pathname;
-      if (options.replace === false) router.push(url);
+      if (options.replace === false) router.push(url, { scroll: false });
       else router.replace(url, { scroll: false });
     },
     [pathname, router]
@@ -136,8 +136,8 @@ export function useNavigate() {
   return useCallback(
     (to, options = {}) => {
       const href = normalizeHref(to);
-      if (options?.replace) router.replace(href);
-      else router.push(href);
+      if (options?.replace) router.replace(href, { scroll: false });
+      else router.push(href, { scroll: false });
     },
     [router]
   );
@@ -147,8 +147,8 @@ export function Navigate({ to, replace = false, state }) {
   const router = useRouter();
   useEffect(() => {
     const href = normalizeHref(to);
-    if (replace) router.replace(href);
-    else router.push(href);
+    if (replace) router.replace(href, { scroll: false });
+    else router.push(href, { scroll: false });
   }, [router, to, replace]);
   return null;
 }

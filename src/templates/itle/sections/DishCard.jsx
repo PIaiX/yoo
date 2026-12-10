@@ -17,7 +17,7 @@ export default function DishCard({ data }) {
 
   return (
     <article className="it-dish">
-      <Link className="it-dish__media" to={`/product/${data.id}`}>
+      <Link className="it-dish__media" to={`/product/${data.alias || data.id}`}>
         <img src={dishImage(data)} alt={data.title || ""} loading="lazy" />
       </Link>
 
@@ -25,7 +25,7 @@ export default function DishCard({ data }) {
         <ButtonCartProductMini product={data} className="it-dish__add" />
         <div className="it-dish__text">
           <h4>
-            <Link to={`/product/${data.id}`}>{data.title}</Link>
+            <Link to={`/product/${data.alias || data.id}`}>{data.title}</Link>
           </h4>
           {weight && <span>{weight}</span>}
         </div>

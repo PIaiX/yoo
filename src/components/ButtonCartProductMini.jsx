@@ -32,7 +32,7 @@ const ButtonCartProductMini = memo(
           if (onLoad) {
             return onLoad(product);
           }
-          return navigate("/product/" + product.id, res);
+          return navigate("/product/" + (product.alias || product.id), res);
         }
         if (isCartData && inputCount) {
           dispatch(
@@ -63,7 +63,7 @@ const ButtonCartProductMini = memo(
                 if (onLoad) {
                   return onLoad(res);
                 }
-                return navigate("/product/" + product.id, res);
+                return navigate("/product/" + (product.alias || product.id), res);
               }
 
               let newProduct = {

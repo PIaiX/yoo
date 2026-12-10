@@ -8,7 +8,7 @@ const ArticlePreview = (item) => {
 
   return (
     <div className="article-preview">
-      <Link to={"/blog/" + item.alias}>
+      <Link to={"/blog/" + (item.alias || item.id)}>
         <img
           src={getImageURL({ path: item.media, size: "mini", type: "blog" })}
           alt={item.title}
@@ -16,10 +16,10 @@ const ArticlePreview = (item) => {
       </Link>
       <div className="ms-sm-4 ms-xl-5 flex-1 d-flex flex-column justify-content-between">
         <h5>
-          <Link to={"/blog/" + item.alias}>{item.title}</Link>
+          <Link to={"/blog/" + (item.alias || item.id)}>{item.title}</Link>
         </h5>
         <div dangerouslySetInnerHTML={{ __html: item.content }} className="text-muted" />
-        <Link to={"/blog/" + item.alias} className="btn btn-light mt-3" >
+        <Link to={"/blog/" + (item.alias || item.id)} className="btn btn-light mt-3" >
           {t('Подробнее')}
         </Link>
       </div>

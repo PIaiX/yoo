@@ -32,7 +32,7 @@ export default function MenuBlock({ items = [], categories = [] } = {}) {
           {list.slice(0, 8).map((category, index) => (
             <li key={category?.id ?? category?.title ?? index}>
               <Link
-                to={category?.id ? `/category/${category.id}` : "/categories"}
+                to={category?.id ? `/category/${category.alias || category.id}` : "/categories"}
                 className={`it-chip${index === 0 ? " is-active" : ""}`}
               >
                 <img

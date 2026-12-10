@@ -4,8 +4,8 @@
    ============================================================ */
 
 :root[data-template="demo-theme"] {
-  --demo-accent: #6d4aff;
-  --demo-accent-soft: #efecff;
+  --demo-accent: var(--main-color, #6d4aff);
+  --demo-accent-soft: color-mix(in srgb, var(--main-color, #6d4aff) 12%, #fff);
   --demo-radius: 20px;
   --demo-line: rgba(23, 20, 41, 0.1);
 }

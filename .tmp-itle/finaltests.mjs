@@ -1,0 +1,30 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+async function tab(url) {
+  const res = await fetch(`${base}/json/new?${encodeURIComponent(url)}`, { method: "PUT" });
+  const t = await res.json();
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+  let id = 0; const pending = new Map();
+  ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+  const send = (method, params = {}, ms = 60000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  return { ws, send, sleep };
+}
+const T = await tab("https://dostapushkin.yoo-app.ru/categories?cb=bootfinal");
+await T.send("Emulation.setScriptExecutionDisabled", { value: true });
+await T.send("Page.navigate", { url: "https://dostapushkin.yoo-app.ru/categories?cb=bootfinal2" });
+await T.sleep(2500);
+const r = await T.send("Runtime.evaluate", { expression: "({ boot: !!document.querySelector('.boot-skeleton-overlay'), header: !!document.querySelector('.boot-skeleton__header'), grid: !!document.querySelector('.sk-grid') })", returnByValue: true });
+console.log("boot final:", JSON.stringify(r.result.value));
+const shot = await T.send("Page.captureScreenshot", { format: "jpeg", quality: 84 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/boot-final.jpg", Buffer.from(shot.data, "base64"));
+await T.send("Emulation.setScriptExecutionDisabled", { value: false });
+T.ws.close();
+const V = await tab("https://vo.yoo-app.ru/?cb=finalvo");
+await V.sleep(14000);
+const s = await V.send("Runtime.evaluate", { expression: "(() => { const img=document.querySelector('.banner-slider--single img'); const r=img?.getBoundingClientRect(); return { w:r?Math.round(r.width):null, h:r?Math.round(r.height):null, natural:img?img.naturalWidth+'x'+img.naturalHeight:null, fit:img?getComputedStyle(img).objectFit:null }; })()", returnByValue: true });
+console.log("single final:", JSON.stringify(s.result.value));
+V.ws.close();

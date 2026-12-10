@@ -108,7 +108,7 @@ const LogoWhatsapp = () => (
 
 const LogoCall = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10" fill="#C91100" />
+    <circle cx="12" cy="12" r="10" fill="var(--main-color, #C91100)" />
     <path
       d="M8.2 7.4h2l1 2.6-1.3.9a8.3 8.3 0 0 0 3.9 3.9l.9-1.3 2.6 1v2c0 .7-.6 1.2-1.3 1.2-4.9-.5-9-4.6-9.5-9.5 0-.5.2-.8.7-.8z"
       fill="#fff"

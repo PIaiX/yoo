@@ -27,14 +27,14 @@ export default function ProductCard({ product }) {
       ? customPrice(product.price + product.discount)
       : null;
 
-  const href = `/product/${product?.id}`;
+  const href = `/product/${product?.alias || product?.id}`;
   const openModal = (event) => {
     if (!modal || event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
     event.preventDefault();
-    modal.open(product.id);
+    modal.open(product.alias || product.id);
   };
 
   return (

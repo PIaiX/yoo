@@ -16,7 +16,7 @@ html.is-ny .mobile-dock a[href="/account"]::after,
 html.is-ny .mobile-dock a[href="/login"]::after {
   content: "";
   position: absolute;
-  top: -12px;
+  top: -2px;
   left: 50%;
   right: auto;
   width: 22px;
@@ -41,7 +41,7 @@ html.is-ny .mobile-dock a[href="/login"]:hover::after {
 html.is-ny .it-user::after {
   width: 25px;
   height: 21px;
-  top: -13px;
+  top: -3px;
 }
 
 html.is-ny .it-dock__user::after,
@@ -49,7 +49,7 @@ html.is-ny .mobile-dock a[href="/account"]::after,
 html.is-ny .mobile-dock a[href="/login"]::after {
   width: 17px;
   height: 14px;
-  top: -9px;
+  top: 0px;
 }
 
 /* Морозная кромка снизу на фото товара */

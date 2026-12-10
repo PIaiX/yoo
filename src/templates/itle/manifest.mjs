@@ -1,7 +1,7 @@
 export default {
   id: "itle",
   name: "ИТЛЕ — стейк-кафе",
-  version: "3.10.9",
+  version: "3.14.1",
   contractVersion: 1,
   extends: null,
   status: "active",
@@ -37,8 +37,6 @@ export default {
     tokens: {
       "--it-bg": "#0f0f0f",
       "--it-surface": "#171717",
-      "--it-red": "#c91100",
-      "--it-red-bright": "#e01b0b",
       "--it-white": "#ffffff",
       "--it-muted": "#9a9a9a",
     },

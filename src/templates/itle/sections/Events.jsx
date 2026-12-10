@@ -73,7 +73,7 @@ export default function Events({ items = [], title, desc } = {}) {
             );
             return (
               <li key={item.id ?? index} className="it-event-card">
-                {item.id ? <Link to={`/blog/${item.id}`}>{content}</Link> : <div>{content}</div>}
+                {item.id ? <Link to={`/blog/${item.alias || item.id}`}>{content}</Link> : <div>{content}</div>}
               </li>
             );
           })}

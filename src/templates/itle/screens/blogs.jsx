@@ -30,7 +30,7 @@ export default function BlogsScreen({ initial = null } = {}) {
           <ul className="it-events__grid">
             {items.map((item, index) => (
               <li key={item.id} className="it-event-card">
-                <Link to={`/blog/${item.id}`}>
+                <Link to={`/blog/${item.alias || item.id}`}>
                   <img
                     src={mediaUrl(item.media ?? item.medias, "blog", "full") || FALLBACK[index % FALLBACK.length]}
                     alt={item.title}

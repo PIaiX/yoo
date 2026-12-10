@@ -24,7 +24,9 @@ export default async function VenuePage({ params }) {
 
   const venue =
     (context.affiliates ?? []).find(
-      (item) => String(item?.id) === String(venueId)
+      (item) =>
+        String(item?.id) === String(venueId) ||
+        (item?.alias && String(item.alias) === String(venueId))
     ) ?? null;
 
   if (!venue) notFound();

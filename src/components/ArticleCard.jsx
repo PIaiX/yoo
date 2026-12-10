@@ -9,7 +9,7 @@ const ArticleCard = memo(({ data }) => {
   });
   return (
     <figure className="article-card">
-      <Link to={"/blog/" + data.id}>
+      <Link to={"/blog/" + (data.alias || data.id)}>
         {data?.media && (
           <img
             draggable="false"

@@ -235,7 +235,7 @@ const Product = (data) => {
             {
               title: product?.category?.title ?? t("Нет категории"),
               link: product?.category?.id
-                ? "/category/" + product.category.id
+                ? "/category/" + (product.category.alias || product.category.id)
                 : "/menu",
             },
             {

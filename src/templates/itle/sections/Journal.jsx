@@ -22,7 +22,7 @@ export default function Journal({ title, items = [] }) {
             const image =
               mediaUrl(post?.media, "blog") || IMG.events[index % IMG.events.length];
             return (
-              <Link className="it-event" to={`/blog/${post.id}`} key={post.id}>
+              <Link className="it-event" to={`/blog/${post.alias || post.id}`} key={post.id}>
                 <img src={image} alt={post.title || ""} />
                 <span className="it-event__overlay" />
                 <span className="it-event__body">

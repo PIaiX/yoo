@@ -1,5 +1,6 @@
 import { Map, Placemark, Polygon, YMaps } from "@pbe/react-yandex-maps";
 import moment from "moment-timezone";
+import { useRouter } from "next/navigation";
 import React, {
   memo,
   useCallback,
@@ -93,6 +94,7 @@ const Header = memo(() => {
   const startSettings = useSelector((state) => state.settings.startSettings);
   const notification = useSelector((state) => state.notification);
   const dispatch = useDispatch();
+  const router = useRouter();
   const [showMenu, setShowMenu] = useState(false);
   const [showDelivery, setShowDelivery] = useState(false);
   const [showApp, setShowApp] = useState(false);
@@ -682,6 +684,24 @@ const Header = memo(() => {
             </Link>
 
             <div className="hdr-receive">
+              {options?.multiBrand && affiliate?.length > 0 && (
+                <button
+                  type="button"
+                  className="hdr-brand"
+                  onClick={() => setShowBrand(true)}
+                  title={selectedAffiliate?.full || selectedAffiliate?.title || t("Выберите бренд")}
+                >
+                  <IoStorefrontOutline className="hdr-brand__icon" />
+                  <span className="hdr-brand__text">
+                    <b>
+                      {selectedAffiliate?.title ||
+                        selectedAffiliate?.full ||
+                        t("Выберите бренд")}
+                    </b>
+                  </span>
+                  <IoChevronDown className="hdr-brand__chevron" />
+                </button>
+              )}
               {deliveryArray?.length > 0 && !options?.hideDeliverySelect && (
                 <div className="hdr-tabs" role="tablist">
                   {deliveryArray.map((item) => (
@@ -1411,76 +1431,82 @@ const Header = memo(() => {
         >
           <ButtonClose onClick={() => setShowBrand(false)} />
           <Modal.Body className="p-4">
-            <h5 className="fw-7 mb-4">{t("Выберите заведение")}</h5>
-            <div className="search-box">
-              {affiliate?.length > 0 && (
-                <Row>
-                  {affiliate.map((e, index) => (
-                    <Col md={6} key={index} className="pb-3">
+            <h5 className="fw-7 mb-1">{t("Выберите заведение")}</h5>
+            <p className="brand-modal__sub mb-4">
+              {t("От выбора зависят меню, цены и условия доставки")}
+            </p>
+            <div className="brand-list">
+              {affiliate?.length > 0
+                ? affiliate.map((e) => {
+                    const work = e?.options?.work?.[moment().weekday()];
+                    return (
                       <a
+                        key={e.id}
                         onClick={() => {
                           dispatch(mainAffiliateEdit(e));
                           dispatch(deleteCart());
                           setShowBrand(false);
+                          try {
+                            document.cookie = `affiliate=${e.id}; path=/; max-age=31536000; SameSite=Lax`;
+                            if (city?.id) {
+                              document.cookie = `city=${city.id}; path=/; max-age=31536000; SameSite=Lax`;
+                            }
+                          } catch (error) {
+                            /* ignore */
+                          }
+                          router.refresh();
                         }}
                         className={
                           "brand-item" +
                           (e.id === selectedAffiliate?.id ? " active" : "")
                         }
                       >
-                        <Row className="align-items-center">
-                          {e.media && (
-                            <Col xs="auto">
-                              <img
-                                src={getImageURL({
-                                  path: e.media,
-                                  type: "affiliate",
-                                  size: "full",
-                                })}
-                                alt={options?.title ?? "YOOAPP"}
-                                className="logo"
-                              />
-                            </Col>
+                        <span className="brand-item__logo">
+                          {e.media ? (
+                            <img
+                              src={getImageURL({
+                                path: e.media,
+                                type: "affiliate",
+                                size: "full",
+                              })}
+                              alt={e?.title ?? options?.title ?? "YOOAPP"}
+                            />
+                          ) : (
+                            <IoStorefrontOutline />
                           )}
-                          <Col>
-                            <div className="fw-7 mb-1">
-                              {e?.title ? e.title : e.full}
-                            </div>
-
-                            <div>
-                              {e.status === 0 ? (
+                        </span>
+                        <span className="brand-item__body">
+                          <b className="brand-item__title">
+                            {e?.title || e.full}
+                          </b>
+                          {e?.full ? (
+                            <span className="brand-item__address">{e.full}</span>
+                          ) : null}
+                          <span className="brand-item__status">
+                            {e.status === 0 ? (
+                              <span className="text-danger">
+                                {t("Сейчас закрыто")}
+                              </span>
+                            ) : work?.start && work?.end ? (
+                              isWork(work.start, work.end) ? (
+                                <span className="text-muted">
+                                  {t("Работает c")} {work.start} {t("до")}{" "}
+                                  {work.end}
+                                </span>
+                              ) : (
                                 <span className="text-danger">
                                   {t("Сейчас закрыто")}
                                 </span>
-                              ) : e?.options?.work &&
-                                e?.options?.work[moment().weekday()].start &&
-                                e?.options?.work[moment().weekday()].end ? (
-                                isWork(
-                                  e?.options?.work[moment().weekday()].start,
-                                  e?.options?.work[moment().weekday()].end,
-                                ) ? (
-                                  <span className="text-muted">
-                                    {t("Работает c")}{" "}
-                                    {e?.options?.work[moment().weekday()].start}{" "}
-                                    {t("до")}{" "}
-                                    {e?.options?.work[moment().weekday()].end}
-                                  </span>
-                                ) : (
-                                  <span className="text-danger">
-                                    {t("Сейчас закрыто")}
-                                  </span>
-                                )
-                              ) : e?.desc ? (
-                                <span className="text-muted">{e.desc}</span>
-                              ) : null}
-                            </div>
-                          </Col>
-                        </Row>
+                              )
+                            ) : e?.desc ? (
+                              <span className="text-muted">{e.desc}</span>
+                            ) : null}
+                          </span>
+                        </span>
                       </a>
-                    </Col>
-                  ))}
-                </Row>
-              )}
+                    );
+                  })
+                : null}
             </div>
           </Modal.Body>
         </Modal>

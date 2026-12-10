@@ -16,7 +16,7 @@ const Offer = ({ data }) => {
             data?.options?.link
               ? data.options.link
               : data?.id
-              ? "/promo/" + data.id
+              ? "/promo/" + (data.alias || data.id)
               : ""
           }
         >
@@ -39,7 +39,7 @@ const Offer = ({ data }) => {
               data?.options?.link
                 ? data.options.link
                 : data?.id
-                ? "/promo/" + data.id
+                ? "/promo/" + (data.alias || data.id)
                 : ""
             }
           >
@@ -55,7 +55,7 @@ const Offer = ({ data }) => {
               data?.options?.link
                 ? data.options.link
                 : data?.id
-                ? "/promo/" + data.id
+                ? "/promo/" + (data.alias || data.id)
                 : ""
             }
             className="btn btn-light"
