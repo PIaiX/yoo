@@ -193,7 +193,7 @@ const formatPhoneMask = (digits) => {
   return out;
 };
 
-function PhoneMaskInput({ value, onChange, disabled }) {
+function PhoneMaskInput({ value, onChange, disabled, id = "auth-identity", autoComplete = "tel" }) {
   const ref = useRef(null);
   const caret = useRef(null);
   const display = formatPhoneMask(value);
@@ -256,10 +256,10 @@ function PhoneMaskInput({ value, onChange, disabled }) {
   return (
     <input
       ref={ref}
-      id="auth-identity"
+      id={id}
       type="tel"
       inputMode="tel"
-      autoComplete="tel"
+      autoComplete={autoComplete}
       placeholder="+7(999)999-99-99"
       value={display}
       onChange={handleChange}
@@ -322,6 +322,7 @@ export default function Login({ documents = [] } = {}) {
   const [tab, setTab] = useState("phone");
   const [identity, setIdentity] = useState("");
   const [phoneNational, setPhoneNational] = useState("");
+  const [regPhoneNational, setRegPhoneNational] = useState("");
   const [agreePolicy, setAgreePolicy] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -339,6 +340,7 @@ export default function Login({ documents = [] } = {}) {
   const [qrToken, setQrToken] = useState("");
   const [qrLoading, setQrLoading] = useState(false);
   const callSent = useRef(false);
+  const activatingRef = useRef(false);
   const suppressRedirect = useRef(false);
 
   const brandPhone = options?.phone || "+7 (917) 926-89-90";
@@ -495,15 +497,39 @@ export default function Login({ documents = [] } = {}) {
   const startVerification = (channel) => {
     clearMessages();
     setMode(channel === "call" ? "call" : channel);
+
+    if (isEmail && isNew && channel === "email") {
+      const regPhone = String(regPhoneNational || "").replace(/\D/g, "");
+      if (regPhone.length !== 10) {
+        setError("Введите номер телефона полностью: +7 (___) ___-__-__");
+        return;
+      }
+    }
+
+    activatingRef.current = false;
     setLoading(true);
     const temp = tempPassword();
     const base = { password: temp, passwordConfirm: temp, city };
     let request;
 
     if (isEmail) {
-      request = authRegister({ email: identity.trim().toLowerCase(), ...base });
+      if (isNew) {
+        const regPhone = String(regPhoneNational || "").replace(/\D/g, "");
+        request = authRegister({
+          email: identity.trim().toLowerCase(),
+          ...base,
+          dopPhone: `7${regPhone}`,
+        });
+      } else {
+        request = authNewKeyActivate({
+          email: identity.trim().toLowerCase(),
+          city,
+        });
+      }
     } else if (channel === "sms") {
-      request = authRegister({ ...base, phone: phoneNumber() });
+      request = isNew
+        ? authRegister({ ...base, phone: phoneNumber() })
+        : authNewKeyActivate({ phone: phoneNumber(), city });
     } else if (channel === "call") {
       request = authFastCall({ ...base, phone: phoneNumber() });
     } else if (channel === "max") {
@@ -529,7 +555,9 @@ export default function Login({ documents = [] } = {}) {
   // ---------- проверка кода ----------
   const verifyCode = useCallback(
     (value) => {
-      if (mode === "sms" || mode === "email") return authActivate({ key: value });
+      if (mode === "sms" || mode === "email") {
+        return authActivate({ key: value, ...identityPayload() });
+      }
       if (mode === "max") return authMax({ phone: phoneNumber(), key: value, step: 2 });
       if (mode === "whatsapp") {
         return authWhatsApp({ phone: phoneNumber(), key: value, step: 2 });
@@ -541,6 +569,8 @@ export default function Login({ documents = [] } = {}) {
 
   useEffect(() => {
     if (step !== "code" || code.length !== CODE_LENGTH) return;
+    if (activatingRef.current) return;
+    activatingRef.current = true;
     setLoading(true);
     clearMessages();
     verifyCode(code)
@@ -552,6 +582,7 @@ export default function Login({ documents = [] } = {}) {
         else navigate("/");
       })
       .catch((err) => {
+        activatingRef.current = false;
         setError(errorText(err, "Неверный код подтверждения"));
         setCode("");
       })
@@ -687,6 +718,8 @@ export default function Login({ documents = [] } = {}) {
     setNewPassword("");
     setNewPassword2("");
     setPhoneNational("");
+    setRegPhoneNational("");
+    activatingRef.current = false;
     setIsNew(false);
     setNeedsPassword(false);
   };
@@ -937,9 +970,35 @@ export default function Login({ documents = [] } = {}) {
               </p>
               <div className="auth-methods">
                 {isEmail ? (
-                  <button type="button" className="auth-method" onClick={() => startVerification("email")} disabled={loading}>
-                    <span className="auth-method__label">Получить код на e-mail</span>
-                  </button>
+                  <>
+                    {isNew && (
+                      <div className="auth-form" style={{ gap: 8, marginBottom: 4 }}>
+                        <label className="auth-label" htmlFor="auth-reg-phone">
+                          Номер телефона
+                        </label>
+                        <div className="auth-input-wrap auth-input-wrap--phone">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6.5 3.5h3l1.5 4-2 1.4a12.8 12.8 0 0 0 6 6l1.4-2 4 1.5v3a1.6 1.6 0 0 1-1.8 1.6C11.5 18.3 5.7 12.4 5 5.3a1.6 1.6 0 0 1 1.5-1.8Z" />
+                          </svg>
+                          <PhoneMaskInput
+                            id="auth-reg-phone"
+                            autoComplete="tel"
+                            value={regPhoneNational}
+                            onChange={(digits) =>
+                              setRegPhoneNational(String(digits || "").replace(/\D/g, "").slice(0, 10))
+                            }
+                            disabled={loading}
+                          />
+                        </div>
+                        <p className="auth-label" style={{ fontSize: 12 }}>
+                          Номер нужен для связи по заказу. Подтверждать его по СМС не нужно.
+                        </p>
+                      </div>
+                    )}
+                    <button type="button" className="auth-method" onClick={() => startVerification("email")} disabled={loading}>
+                      <span className="auth-method__label">Получить код на e-mail</span>
+                    </button>
+                  </>
                 ) : (
                   <>
                     {!canSms && !canMax && !canTelegram && !canWhatsapp && !canCall && (

@@ -419,6 +419,18 @@ const Checkout = () => {
     }
   }, [checking]);
 
+  // Корзина и промокод хранятся в redux-persist и восстанавливаются уже после
+  // первого рендера. useForm запоминает defaultValues один раз, поэтому без
+  // синхронизации при открытии /checkout напрямую (или после обновления
+  // страницы) в заказ уходил пустой products — бэкенд отвечал «Нет товаров».
+  useEffect(() => {
+    setValue("products", Array.isArray(cart) ? cart : []);
+  }, [cart]);
+
+  useEffect(() => {
+    setValue("promo", promo ?? false);
+  }, [promo]);
+
   useEffect(() => {
     let pay =
       checkout.delivery == "delivery"
@@ -573,7 +585,14 @@ const Checkout = () => {
 
       setIsLoading(true);
 
-      createOrder(data)
+      // Берём актуальные корзину/промокод из стора в момент отправки,
+      // а не снимок defaultValues, сделанный при монтировании формы.
+      createOrder({
+        ...data,
+        products: Array.isArray(cart) ? cart : [],
+        promo: promo ?? false,
+        checking: Array.isArray(checking) ? checking : [],
+      })
         .then(async (response) => {
           if (response?.data) {
             NotificationManager.success(
@@ -613,7 +632,7 @@ const Checkout = () => {
         })
         .finally(() => setIsLoading(false));
     },
-    [editData, selectedAffiliate, zone?.data]
+    [editData, selectedAffiliate, zone?.data, cart, promo, checking]
   );
 
   useEffect(() => {

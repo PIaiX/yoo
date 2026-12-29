@@ -6,11 +6,11 @@
   position: relative;
   z-index: 1;
   padding: 56px 24px 72px;
-  background: var(--bs-body-bg, #fff);
+  background: var(--bg-main, var(--bs-body-bg, #fff));
 }
 
 [data-template="itle"] .auth-page {
-  background: #0f0f0f;
+  background: var(--it-bg, #0f0f0f);
 }
 
 .auth-wrap {

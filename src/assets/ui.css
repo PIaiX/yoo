@@ -3688,3 +3688,23 @@ main,
   border-radius: 8px;
   background: rgba(128, 128, 128, 0.12);
 }
+
+/* Минимальный индикатор для клиентских экранов, ожидающих данные */
+.content-loading {
+  min-height: 45vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.content-loading--mini {
+  min-height: 120px;
+  padding: 12px 0;
+}
+
+.content-loading .route-loading__spinner {
+  width: 26px;
+  height: 26px;
+  border-width: 2px;
+}

@@ -91,11 +91,7 @@ const Arrow = ({ direction }) => (
   </svg>
 );
 
-const Skeleton = () => (
-  <div className="mc__loading" role="status" aria-label="Загрузка меню">
-    <span className="route-loading__spinner" />
-  </div>
-);
+const Skeleton = () => <div className="mc__loading" aria-hidden="true" />;
 
 /** Виджет «Календарь меню» — общий для всех шаблонов. */
 export default function MenuCalendarWidget({ title = null } = {}) {

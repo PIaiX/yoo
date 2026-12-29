@@ -1,0 +1,21 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("https://yakinori.ru/login?cb=hatdiag")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 90000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(15000);
+const r = await send("Runtime.evaluate", { expression: `(() => {
+  const p=document.querySelector('.hdr-profile'); const b=document.querySelector('.hdr-badge'); const pr=p?.getBoundingClientRect(), br=b?.getBoundingClientRect(); const s=p?getComputedStyle(p,'::after'):null;
+  return { profile:pr?{x:pr.x,y:pr.y,w:pr.width,h:pr.height}:null, badge:br?{x:br.x,y:br.y,w:br.width,h:br.height}:null, hat:s?{top:s.top,left:s.left,w:s.width,h:s.height,transform:s.transform,display:s.display}:null };
+})()`, returnByValue: true });
+console.log(JSON.stringify(r.result.value, null, 1));
+const shot = await send("Page.captureScreenshot", { format: "png", clip: { x: 1000, y: 0, width: 440, height: 90, scale: 2 } });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/hat-profile-zoom.png", Buffer.from(shot.data, "base64"));
+ws.close();

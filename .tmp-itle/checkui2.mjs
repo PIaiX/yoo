@@ -1,0 +1,23 @@
+import fs from "node:fs";
+const base = "http://127.0.0.1:9333";
+const res = await fetch(`${base}/json/new?${encodeURIComponent("https://yakinori.ru/login?cb=diag2")}`, { method: "PUT" });
+const t = await res.json();
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener("open", r, { once: true }); ws.addEventListener("error", j, { once: true }); });
+let id = 0; const pending = new Map();
+ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } });
+const send = (method, params = {}, ms = 90000) => new Promise((res, rej) => { const i = ++id; const timer = setTimeout(() => { pending.delete(i); rej(new Error("timeout")); }, ms); pending.set(i, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } }); ws.send(JSON.stringify({ id: i, method, params })); });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(15000);
+const r = await send("Runtime.evaluate", { expression: `(() => { const a=document.querySelector('.auth-page'), p=getComputedStyle(a), h=getComputedStyle(document.documentElement,'::after'); return { authBg:p.backgroundColor, bgMain:getComputedStyle(document.documentElement).getPropertyValue('--bg-main').trim(), bodyBg:getComputedStyle(document.body).backgroundColor, hatTop:getComputedStyle(document.querySelector('.hdr-profile'),'::after').top, hatLeft:getComputedStyle(document.querySelector('.hdr-profile'),'::after').left }; })()`, returnByValue: true });
+console.log("after:", JSON.stringify(r.result.value));
+const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 84 });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/yakinori-login-fixed.jpg", Buffer.from(shot.data, "base64"));
+// simulate badge to check overlap
+await send("Runtime.evaluate", { expression: `(() => { const p=document.querySelector('.hdr-profile'); if(!p) return; p.insertAdjacentHTML('beforeend','<span class="hdr-badge" id="qa-badge">1</span>'); })()` });
+await sleep(300);
+const shot2 = await send("Page.captureScreenshot", { format: "png", clip: { x: 1000, y: 0, width: 440, height: 90, scale: 2 } });
+fs.writeFileSync("C:/Users/Admin/Desktop/projects/yoo/.tmp-itle/hat-badge-zoom.png", Buffer.from(shot2.data, "base64"));
+ws.close();

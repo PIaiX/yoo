@@ -29,7 +29,7 @@ const apiRoutes = {
   AUTH_TELEGRAM: "/auth/loginTelegram",
   AUTH_FAST_CALL: "/auth/loginFastCall",
   AUTH_WHATSAPP: "/auth/loginWhatsApp",
-  AUTH_ACTIVATE: "/auth/activate",
+  AUTH_ACTIVATE: "/auth/activatePublic",
   AUTH_NEW_KEY_ACTIVATE: "/auth/newKeyActivate",
   AUTH_NEW_KEY_RECOVERY: "/auth/newKeyRecovery",
   AUTH_LOGIN: "/auth/login",
